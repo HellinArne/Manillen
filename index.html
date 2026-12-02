@@ -155,6 +155,7 @@ table.ttab th.sep{padding-left:18px}
 .rec .rn{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.1;color:var(--ink)}
 .rec .rs{font-size:13px;color:var(--muted)}
 .rec.duo{background-origin:border-box;background-clip:border-box}
+.recs>.rec{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:4px;align-content:start}
 .rec.duo .rl,.rec.duo .rn,.rec.duo .rs{color:var(--pi)}
 .rec.duo .rl,.rec.duo .rs{opacity:.85}
 .rec.pc{background:var(--pc);border-color:var(--pc)}
@@ -497,7 +498,7 @@ function records(c){
     t+='<div class="card rec duo" style="background:linear-gradient(100deg in oklab,var(--rec-'+ia+') 0%,var(--rec-'+ib+') 100%);border:0;padding:17px;--pi:'+ink+'"><div class="rl">Beste duo</div><div class="rn num">'+Math.round(100*k.w/k.p)+'%</div><div class="rs">'+esc(NAME[ia]+' + '+NAME[ib])+' · '+k.w+' op '+k.p+' bomen</div></div>';}
   if(c.bestDeal.n>0)t+=tile('Meeste punten op eigen deel in één boom',c.bestDeal.n+' ptn',esc(c.bestDeal.who.join(' · '))+(c.bestDeal.date?' · '+esc(shortDate(c.bestDeal.date)):''),c.bestDeal.ids);
   if(!t)return '';
-  return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+n+'">'+t+'</div></section>';
+  return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+(n>4?Math.ceil(n/2):n)+'">'+t+'</div></section>';
 }
 function tempo(c){
   var n=c.durs.length;
