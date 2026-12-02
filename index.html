@@ -146,6 +146,19 @@ table.ttab th.sep{padding-left:18px}
 .pu{text-decoration:underline;text-decoration-color:var(--pc);text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-skip-ink:none}
 
 /* tempo */
+.tempo .rec .rn{font-size:28px}
+.rec .rn{white-space:nowrap}
+@media (max-width:560px){.rec .rn{font-size:26px}.tempo .rec .rn{font-size:22px}.rec{padding:12px}}
+.recs{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:12px}
+.rec{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rec .rl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rec .rn{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.1;color:var(--ink)}
+.rec .rs{font-size:13px;color:var(--muted)}
+.rec.pc{background:var(--pc);border-color:var(--pc)}
+.rec.pc .rl,.rec.pc .rn,.rec.pc .rs{color:var(--pi)}
+.rec.pc .rl,.rec.pc .rs{opacity:.85}
+@media (max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr))}.recs>.rec:last-child:nth-child(odd){grid-column:1/-1}}
+.tempo.streakrow{grid-template-columns:minmax(150px,260px);margin-bottom:14px}
 .tempo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .big{font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1.1}
 .stat-l{color:var(--muted);font-size:13px}
@@ -300,7 +313,7 @@ function finals(g){
 }
 function compute(){
   var S={},suitTotals={1:0,2:0,3:0,4:0,M:0},totalRounds=0,durs=[],durRounds=0,durMinTot=0;
-  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
+  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
   state.games.forEach(function(g){
     var f=finals(g),rs=analyze(g);
     ['a','b'].forEach(function(side){
@@ -310,7 +323,7 @@ function compute(){
     rs.forEach(function(r){
       totalRounds++;
       var s=S[r.d];
-      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts;if(pts>0)s.dealHit++;
+      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts;if(pts>s.dealBest)s.dealBest=pts;if(pts>0)s.dealHit++;
         if(r.t==='M'){s.trump.M++;s.mul++;if(pts>0)s.mulWin++}else if(r.t>=1&&r.t<=4){s.trump[r.t]++}}
       if(r.t==='M'||(r.t>=1&&r.t<=4))suitTotals[r.t]++;
       var m=S[r.m];
@@ -319,7 +332,26 @@ function compute(){
     var d=dur(g);if(d!=null){durs.push({g:g,d:d,n:rs.length});durMinTot+=d;durRounds+=rs.length}
   });
   var rank=PL.map(function(p){return S[p.id]}).sort(function(x,y){return y.won-x.won||y.pts-x.pts||x.id.localeCompare(y.id)});
-  return {S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
+  var order=state.games.slice().sort(function(x,y){return String(x.date||'').localeCompare(String(y.date||''))||String(x.start||'').localeCompare(String(y.start||''))});
+  var best=0,bestWho=[],bestIds=[];
+  PL.forEach(function(p){var cur=0,mx=0;
+    order.forEach(function(g){var side=(g.a||[]).indexOf(p.id)>=0?'a':((g.b||[]).indexOf(p.id)>=0?'b':null);if(!side)return;
+      var f=finals(g);if(f.winner===side){cur++;if(cur>mx)mx=cur}else cur=0});
+    S[p.id].streak=mx;if(mx>best){best=mx;bestWho=[p.n];bestIds=[p.id]}else if(mx===best&&mx>0){bestWho.push(p.n);bestIds.push(p.id)}});
+  var lbest=0,lWho=[],lIds=[];
+  PL.forEach(function(p){var cur=0,mx=0;
+    order.forEach(function(g){var side=(g.a||[]).indexOf(p.id)>=0?'a':((g.b||[]).indexOf(p.id)>=0?'b':null);if(!side)return;
+      var f=finals(g);if(f.winner&&f.winner!==side){cur++;if(cur>mx)mx=cur}else cur=0});
+    S[p.id].lstreak=mx;if(mx>lbest){lbest=mx;lWho=[p.n];lIds=[p.id]}else if(mx===lbest&&mx>0){lWho.push(p.n);lIds.push(p.id)}});
+  PL.forEach(function(p){S[p.id].boomBest=0;S[p.id].boomBestDate=null;S[p.id].boomBestN=0});
+  order.forEach(function(g){var gd={};analyze(g).forEach(function(r){var pts=r.dealerTeam==='a'?r.da:r.db;gd[r.d]=(gd[r.d]||0)+pts});
+    [].concat(g.a||[],g.b||[]).forEach(function(pid){var s2=S[pid];if(!s2)return;var v=gd[pid]||0;if(v>s2.boomBest){s2.boomBest=v;s2.boomBestDate=g.date}})});
+  var bd=0,bdWho=[],bdIds=[],bdDate=null;PL.forEach(function(p){var v=S[p.id].boomBest;if(v>bd){bd=v;bdWho=[p.n];bdIds=[p.id];bdDate=S[p.id].boomBestDate}else if(v===bd&&v>0){bdWho.push(p.n);bdIds.push(p.id)}});
+  var big=null,small=null;
+  state.games.forEach(function(g){var f=finals(g);if(!f.winner)return;var diff=Math.abs(f.a-f.b);var wt=f.winner==='a'?g.a:g.b;
+    var o={diff:diff,w:Math.max(f.a,f.b),l:Math.min(f.a,f.b),team:(wt||[]).map(function(x){return NAME[x]}).join(' + '),date:g.date};
+    if(!big||diff>big.diff)big=o;if(!small||diff<small.diff)small=o});
+  return {streak:{n:best,who:bestWho,ids:bestIds},lstreak:{n:lbest,who:lWho,ids:lIds},bestDeal:{n:bd,who:bdWho,ids:bdIds,date:bdDate},big:big,small:small,S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
 }
 
 /* ----- weergave ----- */
@@ -331,19 +363,17 @@ function podium(c){
   return h;
 }
 function standingsByDate(){
-  var dates=[];
-  state.games.forEach(function(g){if(g.date&&dates.indexOf(g.date)<0)dates.push(g.date)});
-  dates.sort();
-  return dates.map(function(dt){
-    var S={};PL.forEach(function(p){S[p.id]={id:p.id,won:0,pts:0}});
-    state.games.forEach(function(g){
-      if(!g.date||g.date>dt)return;
-      var f=finals(g);
-      ['a','b'].forEach(function(side){(g[side]||[]).forEach(function(pid){var s=S[pid];if(!s)return;s.pts+=f[side];if(f.winner===side)s.won++})});
-    });
-    var order=PL.map(function(p){return S[p.id]}).sort(function(x,y){return y.won-x.won||y.pts-x.pts||x.id.localeCompare(y.id)});
+  var gs=state.games.filter(function(g){return g.date}).map(function(g,i){return {g:g,i:i}});
+  gs.sort(function(x,y){return x.g.date<y.g.date?-1:x.g.date>y.g.date?1:((x.g.start||'')<(y.g.start||'')?-1:(x.g.start||'')>(y.g.start||'')?1:x.i-y.i)});
+  var S={};PL.forEach(function(p){S[p.id]={id:p.id,won:0,pts:0}});
+  return gs.map(function(o,k){
+    var g=o.g,f=finals(g);
+    ['a','b'].forEach(function(side){(g[side]||[]).forEach(function(pid){var s=S[pid];if(!s)return;s.pts+=f[side];if(f.winner===side)s.won++})});
+    var snap={};PL.forEach(function(p){snap[p.id]={id:p.id,won:S[p.id].won,pts:S[p.id].pts}});
+    var order=PL.map(function(p){return snap[p.id]}).sort(function(x,y){return y.won-x.won||y.pts-x.pts||x.id.localeCompare(y.id)});
     var pos={};order.forEach(function(s,i){pos[s.id]=i+1});
-    return {date:dt,pos:pos,S:S,order:order};
+    var last=(k===gs.length-1)||gs[k+1].g.date!==g.date;
+    return {date:g.date,last:last,pos:pos,S:snap,order:order};
   });
 }
 function shortDate(dt){var d=new Date(dt+'T12:00:00');return isNaN(d)?dt:d.toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}
@@ -357,15 +387,15 @@ function posChart(){
   var Ht=padT+padB+Math.max(120,Math.min(220,mx*40)),n=H.length+1,plotH=Ht-padT-padB;
   function x(i){return (padL+(W-padL-padR)*i/(n-1)).toFixed(1)}
   function y(v,k){return +(padT+plotH*(1-v/mx)+((k||0)-1.5)*3).toFixed(1)}
-  var s='<svg class="pc" role="img" aria-label="Gewonnen bomen van elke speler per speeldag" viewBox="0 0 '+W+' '+Ht+'" width="'+W+'" height="'+Ht+'">';
+  var s='<svg class="pc" role="img" aria-label="Gewonnen bomen van elke speler per boom" viewBox="0 0 '+W+' '+Ht+'" width="'+W+'" height="'+Ht+'">';
   for(var v=0;v<=mx;v+=stepV){
     var yy=(padT+plotH*(1-v/mx)).toFixed(1);
     s+='<line x1="'+padL+'" x2="'+(W-padR+6)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)" stroke-width="1"/>';
     s+='<text class="ax" x="'+(padL-10)+'" y="'+(+yy+4)+'" text-anchor="end">'+v+'</text>';
   }
-  var skip=Math.ceil(n/Math.max(1,Math.floor((W-padL-padR)/70)));
   s+='<text class="ax" x="'+x(0)+'" y="'+(Ht-8)+'" text-anchor="middle">start</text>';
-  H.forEach(function(h,i){if((i+1)%skip===0||i===H.length-1)s+='<text class="ax" x="'+x(i+1)+'" y="'+(Ht-8)+'" text-anchor="middle">'+esc(shortDate(h.date))+'</text>'});
+  var lastX=-1e9;
+  H.forEach(function(h,i){if(!h.last)return;var xx=+x(i+1);if(xx-lastX<62&&i!==H.length-1)return;lastX=xx;s+='<text class="ax" x="'+xx+'" y="'+(Ht-8)+'" text-anchor="middle">'+esc(shortDate(h.date))+'</text>'});
   function val(pl,i){return i===0?0:H[i-1].S[pl.id].won}
   PL.forEach(function(pl,k){
     var col='var(--p-'+pl.id+')',d='';
@@ -427,10 +457,16 @@ function spelers(c){
     var win=s.played?Math.round(s.won/s.played*100):null;
     return '<div class="card player" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
     +'<dt>Bomen gewonnen</dt><dd>'+s.won+' van '+s.played+(win!=null?' ('+win+'%)':'')+'</dd>'
+    +'<dt>Langste win streak</dt><dd>'+s.streak+(s.streak===1?' boom':' bomen')+'</dd>'
+    +'<dt>Langste losing streak</dt><dd>'+s.lstreak+(s.lstreak===1?' boom':' bomen')+'</dd>'
     +'<dt>Punten totaal</dt><dd>'+s.pts+'</dd>'
-    +'</dl><h4 class="grp">Gemiddeldes</h4><dl><dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.pts/s.played:null)+'</dd>'
-    +'<dt>Gem. op eigen deel</dt><dd>'+fmt1(avgDeal)+' ptn</dd>'
-    +'<dt>Punten op eigen deel</dt><dd>'+(hit==null?'–':hit+'%')+' ('+s.dealHit+'/'+s.deals+')</dd>'
+    +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.pts/s.played:null)+'</dd>'
+
+    +'</dl><h4 class="grp">Op eigen deel</h4><dl>'
+    +'<dt>Gem. per deel</dt><dd>'+fmt1(avgDeal)+' ptn</dd>'
+    +'<dt>Deel gescoord</dt><dd>'+(hit==null?'–':hit+'%')+' ('+s.dealHit+'/'+s.deals+')</dd>'
+    +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.dealPts/s.played:null)+' ptn</dd>'
+    +'<dt>Beste boom</dt><dd>'+s.boomBest+' ptn</dd>'
     +'</dl><h4 class="grp">Mul en meegaan</h4><dl><dt>Op de mul<span class="sub">'+(s.mul?'+'+s.mulWin+' / −'+(s.mul-s.mulWin):'&nbsp;')+'</span></dt><dd>'+s.mul+'×</dd>'
     +'<dt>Meegegaan<span class="sub">'+(s.mee?'+'+s.meePlus+' / −'+s.meeMin+(s.meeZero?' / 0:'+s.meeZero:''):'&nbsp;')+'</span></dt><dd>'+s.mee+'×</dd>'
     +'<dt>Mee, zelf het werk</dt><dd>'+s.zelf+'×</dd>'
@@ -439,6 +475,16 @@ function spelers(c){
     +'</dl></div>';
   }).join('')+'</div>';
 }
+function records(c){
+  function tile(l,big,sub,ids){n++;var st=ids&&ids.length===1?' style="--pc:var(--p-'+ids[0]+');--pi:var(--pi-'+ids[0]+')"':'';return '<div class="card rec'+(st?' pc':'')+'"'+st+'><div class="rl">'+l+'</div><div class="rn num">'+big+'</div><div class="rs">'+sub+'</div></div>'}
+  function game(o){return o?esc(o.team)+' · '+esc(shortDate(o.date)):''}
+  var t='',n=0;
+  if(c.streak.n>0)t+=tile('Langste win streak',c.streak.n+(c.streak.n===1?' boom':' bomen'),esc(c.streak.who.join(' · ')),c.streak.ids);
+  if(c.lstreak.n>0)t+=tile('Langste losing streak',c.lstreak.n+(c.lstreak.n===1?' boom':' bomen'),esc(c.lstreak.who.join(' · ')),c.lstreak.ids);
+  if(c.bestDeal.n>0)t+=tile('Meeste punten op eigen deel in één boom',c.bestDeal.n+' ptn',esc(c.bestDeal.who.join(' · '))+(c.bestDeal.date?' · '+esc(shortDate(c.bestDeal.date)):''),c.bestDeal.ids);
+  if(!t)return '';
+  return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+n+'">'+t+'</div></section>';
+}
 function tempo(c){
   var n=c.durs.length;
   if(!n)return '<div class="empty">Nog geen begin- en einduur ingevuld.</div>';
@@ -446,12 +492,13 @@ function tempo(c){
   var sorted=c.durs.slice().sort(function(x,y){return x.d-y.d});
   var fast=sorted[0],slow=sorted[n-1];
   function lab(x){return fmtMin(x.d)+' · '+x.n+' delen'}
+  function tl(l,v,sub){return '<div class="card rec"><div class="rl">'+l+'</div><div class="rn num">'+v+'</div><div class="rs">'+sub+'</div></div>'}
   return '<div class="tempo">'
-   +'<div class="card"><div class="big num">'+fmtMin(c.durMinTot)+'</div><div class="stat-l">totaal gespeeld</div></div>'
-   +'<div class="card"><div class="big num">'+fmtMin(avg)+'</div><div class="stat-l">gemiddeld per boom</div></div>'
-   +'<div class="card"><div class="big num">'+fmt1(per)+' min</div><div class="stat-l">gemiddeld per deel</div></div>'
-   +'<div class="card"><div class="big num">'+fmtMin(fast.d)+'</div><div class="stat-l">snelste boom · '+fast.n+' delen</div></div>'
-   +'<div class="card"><div class="big num">'+fmtMin(slow.d)+'</div><div class="stat-l">langste boom · '+slow.n+' delen</div></div>'
+   +tl('Totaal gespeeld',fmtMin(c.durMinTot),n+(n===1?' boom':' bomen')+' · '+c.durRounds+' delen')
+   +tl('Gemiddeld per boom',fmtMin(avg),fmt1(c.durRounds/n)+' delen per boom')
+   +tl('Gemiddeld per deel',fmt1(per)+' min','over '+c.durRounds+' delen')
+   +tl('Snelste boom',fmtMin(fast.d),fast.n+' delen')
+   +tl('Langste boom',fmtMin(slow.d),slow.n+' delen')
    +'</div>';
 }
 function sheetRows(g){
@@ -519,10 +566,10 @@ function render(){
   if(!state.games.length){$root.innerHTML='<div class="empty">Nog geen bomen.</div>';return}
   var played=state.games.length;
   $root.innerHTML='<div class="wrap" style="gap:36px;max-width:none">'
-   +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen</p></div>'+podium(c)+'</section>'
+   +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+spelers(c)+'</section>'
-   +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
+   +records(c)+'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
 
