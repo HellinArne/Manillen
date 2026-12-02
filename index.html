@@ -14,7 +14,7 @@
   --accent:#B3261E; --accent-ink:#FFFFFF; --soft:#F3DEDC;
   --green:#1E8559; --orange:#D98A1F; --red:#CC433C;
   --t1:light-dark(#1B1F1D,#E8EDE6); --t2:light-dark(#B3261E,#F28B82); --t-ink:light-dark(#FFFFFF,#161515);
-  --p-L:light-dark(#2a78d6,#3987e5); --p-A:light-dark(#eb6834,#d95926); --p-S:light-dark(#1baf7a,#199e70); --p-Z:light-dark(#eda100,#c98500); --pi-L:#fff; --pi-A:#fff; --pi-S:#fff; --pi-Z:#1a1a19;
+  --p-L:light-dark(#2a78d6,#3987e5); --p-A:light-dark(#eb6834,#d95926); --p-S:light-dark(#1baf7a,#199e70); --p-Z:light-dark(#7e52d9,#8f66e8); --pi-L:#fff; --pi-A:#fff; --pi-S:#fff; --pi-Z:#fff; --rec-L:var(--p-L); --rec-A:var(--p-A); --rec-S:var(--p-S); --rec-Z:var(--p-Z);
   --font-display:'Space Grotesk','Helvetica Neue',Arial,sans-serif;
   --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
 }
@@ -154,6 +154,9 @@ table.ttab th.sep{padding-left:18px}
 .rec .rl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .rec .rn{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.1;color:var(--ink)}
 .rec .rs{font-size:13px;color:var(--muted)}
+.rec.duo{background-origin:border-box;background-clip:border-box}
+.rec.duo .rl,.rec.duo .rn,.rec.duo .rs{color:var(--pi)}
+.rec.duo .rl,.rec.duo .rs{opacity:.85}
 .rec.pc{background:var(--pc);border-color:var(--pc)}
 .rec.pc .rl,.rec.pc .rn,.rec.pc .rs{color:var(--pi)}
 .rec.pc .rl,.rec.pc .rs{opacity:.85}
@@ -346,12 +349,19 @@ function compute(){
   PL.forEach(function(p){S[p.id].boomBest=0;S[p.id].boomBestDate=null;S[p.id].boomBestN=0});
   order.forEach(function(g){var gd={};analyze(g).forEach(function(r){var pts=r.dealerTeam==='a'?r.da:r.db;gd[r.d]=(gd[r.d]||0)+pts});
     [].concat(g.a||[],g.b||[]).forEach(function(pid){var s2=S[pid];if(!s2)return;var v=gd[pid]||0;if(v>s2.boomBest){s2.boomBest=v;s2.boomBestDate=g.date}})});
+  var mk=0,mkWho=[],mkIds=[];PL.forEach(function(p){var v=S[p.id].mul;if(v>mk){mk=v;mkWho=[p.n];mkIds=[p.id]}else if(v===mk&&v>0){mkWho.push(p.n);mkIds.push(p.id)}});
+  var pairs={};
+  state.games.forEach(function(g){var f=finals(g);if(!f.winner)return;
+    ['a','b'].forEach(function(side){var t=(g[side]||[]).slice().sort();if(t.length!==2)return;var k=t.join('');var o=pairs[k]||(pairs[k]={ids:t,p:0,w:0});o.p++;if(f.winner===side)o.w++})});
+  var pb=null;Object.keys(pairs).forEach(function(k){var o=pairs[k];if(o.p<2)return;
+    if(!pb||o.w/o.p>pb.w/pb.p||(o.w/o.p===pb.w/pb.p&&o.p>pb.p))pb=o});
+  var dv=0,dvWho=[],dvIds=[];PL.forEach(function(p){var v=S[p.id].mee;if(v>dv){dv=v;dvWho=[p.n];dvIds=[p.id]}else if(v===dv&&v>0){dvWho.push(p.n);dvIds.push(p.id)}});
   var bd=0,bdWho=[],bdIds=[],bdDate=null;PL.forEach(function(p){var v=S[p.id].boomBest;if(v>bd){bd=v;bdWho=[p.n];bdIds=[p.id];bdDate=S[p.id].boomBestDate}else if(v===bd&&v>0){bdWho.push(p.n);bdIds.push(p.id)}});
   var big=null,small=null;
   state.games.forEach(function(g){var f=finals(g);if(!f.winner)return;var diff=Math.abs(f.a-f.b);var wt=f.winner==='a'?g.a:g.b;
     var o={diff:diff,w:Math.max(f.a,f.b),l:Math.min(f.a,f.b),team:(wt||[]).map(function(x){return NAME[x]}).join(' + '),date:g.date};
     if(!big||diff>big.diff)big=o;if(!small||diff<small.diff)small=o});
-  return {streak:{n:best,who:bestWho,ids:bestIds},lstreak:{n:lbest,who:lWho,ids:lIds},bestDeal:{n:bd,who:bdWho,ids:bdIds,date:bdDate},big:big,small:small,S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
+  return {streak:{n:best,who:bestWho,ids:bestIds},lstreak:{n:lbest,who:lWho,ids:lIds},mulking:{n:mk,who:mkWho,ids:mkIds},durver:{n:dv,who:dvWho,ids:dvIds},koppel:pb,bestDeal:{n:bd,who:bdWho,ids:bdIds,date:bdDate},big:big,small:small,S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
 }
 
 /* ----- weergave ----- */
@@ -476,11 +486,15 @@ function spelers(c){
   }).join('')+'</div>';
 }
 function records(c){
-  function tile(l,big,sub,ids){n++;var st=ids&&ids.length===1?' style="--pc:var(--p-'+ids[0]+');--pi:var(--pi-'+ids[0]+')"':'';return '<div class="card rec'+(st?' pc':'')+'"'+st+'><div class="rl">'+l+'</div><div class="rn num">'+big+'</div><div class="rs">'+sub+'</div></div>'}
+  function tile(l,big,sub,ids){n++;var st=ids&&ids.length===1?' style="--pc:var(--rec-'+ids[0]+');--pi:#fff"':'';return '<div class="card rec'+(st?' pc':'')+'"'+st+'><div class="rl">'+l+'</div><div class="rn num">'+big+'</div><div class="rs">'+sub+'</div></div>'}
   function game(o){return o?esc(o.team)+' · '+esc(shortDate(o.date)):''}
   var t='',n=0;
   if(c.streak.n>0)t+=tile('Langste win streak',c.streak.n+(c.streak.n===1?' boom':' bomen'),esc(c.streak.who.join(' · ')),c.streak.ids);
   if(c.lstreak.n>0)t+=tile('Langste losing streak',c.lstreak.n+(c.lstreak.n===1?' boom':' bomen'),esc(c.lstreak.who.join(' · ')),c.lstreak.ids);
+  if(c.mulking.n>0)t+=tile('Mulkoning',c.mulking.n+'× mul',esc(c.mulking.who.join(' · ')),c.mulking.ids);
+  if(c.durver.n>0)t+=tile('Durver',c.durver.n+'× mee',esc(c.durver.who.join(' · ')),c.durver.ids);
+  if(c.koppel){n++;var k=c.koppel,ia=k.ids[0],ib=k.ids[1],ink='#fff';
+    t+='<div class="card rec duo" style="background:linear-gradient(100deg in oklab,var(--rec-'+ia+') 0%,var(--rec-'+ib+') 100%);border:0;padding:17px;--pi:'+ink+'"><div class="rl">Beste duo</div><div class="rn num">'+Math.round(100*k.w/k.p)+'%</div><div class="rs">'+esc(NAME[ia]+' + '+NAME[ib])+' · '+k.w+' op '+k.p+' bomen</div></div>';}
   if(c.bestDeal.n>0)t+=tile('Meeste punten op eigen deel in één boom',c.bestDeal.n+' ptn',esc(c.bestDeal.who.join(' · '))+(c.bestDeal.date?' · '+esc(shortDate(c.bestDeal.date)):''),c.bestDeal.ids);
   if(!t)return '';
   return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+n+'">'+t+'</div></section>';
@@ -567,9 +581,10 @@ function render(){
   var played=state.games.length;
   $root.innerHTML='<div class="wrap" style="gap:36px;max-width:none">'
    +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
+   +records(c)
    +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+spelers(c)+'</section>'
-   +records(c)+'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
+   +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
 
