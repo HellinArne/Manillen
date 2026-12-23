@@ -263,14 +263,15 @@ details.game[open] .mini{display:none}
   .pkeuze button[aria-pressed="true"]{background:var(--pc);color:#fff}
   .pkeuze button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
   #root .grid{grid-template-columns:minmax(0,1fr)}
-  .player:not(.sel),.player .head{display:none}
-  /* --x: de ruimte die op dit scherm over is, verdeeld over de regels, zodat de kaart het scherm vult */
-  section[data-tab="spelers"]{--x:clamp(0px,(100svh - 633px - max(12px,env(safe-area-inset-bottom,0px)))/27,11px);gap:calc(8px + var(--x))}
+  .player:not(.sel){display:none}
+  /* --x: de ruimte die op dit scherm over is, verdeeld over de regels, zodat de kaart het scherm vult; --h: hoogte voor naam en plaats, 0 op schermen korter dan 740px */
+  section[data-tab="spelers"]{--h:clamp(0px,(100svh - 739px)*99,40px);--x:clamp(0px,(100svh - 633px - var(--h) - max(12px,env(safe-area-inset-bottom,0px)))/27,11px);gap:calc(8px + var(--x))}
   .card.player{padding:calc(14px + var(--x)/2) 14px calc(8px + var(--x)/2)}
   .player dl{margin-top:calc(4px + var(--x)/2);gap:2px 12px;font-size:calc(14px + var(--x)/5);line-height:calc(20px + var(--x))}
   .player dt .sub{display:inline;margin:0 0 0 6px;line-height:1}
   .player .grp{margin-top:calc(6px + var(--x));padding-top:calc(7px + var(--x))}
-  .player .head+.grp{margin-top:0;padding-top:0;border-top:0}
+  .player .head{height:calc(var(--h)*.65);align-items:center;overflow:hidden}
+  .player .head+.grp{margin-top:calc(var(--h)*.1);padding-top:calc(var(--h)*.25);border-top-width:min(1px,var(--h))}
   .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
     background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
   .tabbar button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
