@@ -255,9 +255,12 @@ details.game[open] .mini{display:none}
 @media (max-width:640px){
   /* de pagina zelf staat vast, alleen #pagina scrolt: zo schuift de adresbalk van de browser niet en blijft de navigatiebalk staan */
   html,body{height:100%;overflow:hidden}
-  /* --st/--sb: ruimte boven en onder door de notch en de streep onderaan het toestel; iOS maakt ook de strook onder de statusbalk wazig */
-  body{padding:0;--st:max(12px,calc(env(safe-area-inset-top,0px) + clamp(0px,(env(safe-area-inset-top,0px) - 20px)*9,48px)));--sb:max(12px,calc(env(safe-area-inset-bottom,0px) - 14px))}
-  #pagina{display:block;position:fixed;inset:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  /* --st/--sb: ruimte boven en onder door de notch en de streep onderaan het toestel */
+  body{padding:0;--st:max(12px,env(safe-area-inset-top,0px));--sb:max(12px,calc(env(safe-area-inset-bottom,0px) - 14px))}
+  /* iOS maakt een strook onder de statusbalk wazig, ook als de veilige zone bovenaan 0 is: daar 34px lager starten, of minder als het scherm te kort is */
+  @supports (-webkit-touch-callout:none){body{--st:calc(env(safe-area-inset-top,0px) + clamp(12px,100svh - 623px - env(safe-area-inset-top,0px) - var(--sb),34px))}}
+  #pagina::-webkit-scrollbar{display:none}
+  #pagina{scrollbar-width:none;display:block;position:fixed;inset:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     padding:var(--st) max(16px,env(safe-area-inset-right,0px)) calc(var(--sb) + 72px) max(16px,env(safe-area-inset-left,0px))}
   #root[data-tab="stand"] section:not([data-tab="stand"]),
   #root[data-tab="troef"] section:not([data-tab="troef"]),
