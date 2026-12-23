@@ -179,6 +179,7 @@ table.ttab th.sep{padding-left:18px}
 /* speeldagen */
 details.day{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 14px}
 details.day[open]{padding-bottom:14px}
+.day .d1{display:none}
 details.day>summary:hover .chev{background:var(--bg)}
 .chev{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);color:var(--muted);transition:transform .2s}
 details.day[open]>summary .chev{transform:rotate(180deg)}
@@ -254,9 +255,10 @@ details.game[open] .mini{display:none}
 @media (max-width:640px){
   /* de pagina zelf staat vast, alleen #pagina scrolt: zo schuift de adresbalk van de browser niet en blijft de navigatiebalk staan */
   html,body{height:100%;overflow:hidden}
-  body{padding:0}
+  /* --st/--sb: ruimte boven en onder door de notch en de streep onderaan het toestel */
+  body{padding:0;--st:max(12px,env(safe-area-inset-top,0px));--sb:max(12px,calc(env(safe-area-inset-bottom,0px) - 14px))}
   #pagina{display:block;position:fixed;inset:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-    padding:12px max(16px,env(safe-area-inset-right,0px)) calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px) max(16px,env(safe-area-inset-left,0px))}
+    padding:var(--st) max(16px,env(safe-area-inset-right,0px)) calc(var(--sb) + 72px) max(16px,env(safe-area-inset-left,0px))}
   #root[data-tab="stand"] section:not([data-tab="stand"]),
   #root[data-tab="troef"] section:not([data-tab="troef"]),
   #root[data-tab="spelers"] section:not([data-tab="spelers"]),
@@ -269,14 +271,27 @@ details.game[open] .mini{display:none}
   #root .grid{grid-template-columns:minmax(0,1fr)}
   .player:not(.sel){display:none}
   /* --x: de ruimte die op dit scherm over is, verdeeld over de regels, zodat de kaart het scherm vult; --h: hoogte voor naam en plaats, 0 op schermen korter dan 740px */
-  section[data-tab="spelers"]{--h:clamp(0px,(100svh - 739px)*99,40px);--x:clamp(0px,(100svh - 633px - var(--h) - max(12px,env(safe-area-inset-bottom,0px)))/27,11px);gap:calc(8px + var(--x))}
+  section[data-tab="spelers"]{--h:clamp(0px,(100svh - 715px - var(--st) - var(--sb))*99,40px);--x:clamp(0px,(100svh - 621px - var(--h) - var(--st) - var(--sb))/27,11px);gap:calc(8px + var(--x))}
   .card.player{padding:calc(14px + var(--x)/2) 14px calc(8px + var(--x)/2)}
   .player dl{margin-top:calc(4px + var(--x)/2);gap:2px 12px;font-size:calc(14px + var(--x)/5);line-height:calc(20px + var(--x))}
   .player dt .sub{display:inline;margin:0 0 0 6px;line-height:1}
   .player .grp{margin-top:calc(6px + var(--x));padding-top:calc(7px + var(--x))}
   .player .head{height:calc(var(--h)*.65);align-items:center;overflow:hidden}
   .player .head+.grp{margin-top:calc(var(--h)*.1);padding-top:calc(var(--h)*.25);border-top-width:min(1px,var(--h))}
-  .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
+  #root>.wrap{gap:26px!important}
+  section[data-tab="dagen"]{gap:10px}
+  .plan{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+  .plan li{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:baseline;gap:8px;white-space:nowrap;padding:8px 0 10px;border:0;border-radius:0;background:none}
+  .plan li+li{border-top:1px solid var(--line)}
+  .plan .match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;font-size:14px}
+  @media (max-width:359px){.plan li{grid-template-columns:44px minmax(0,1fr);gap:6px}.plan .eyebrow{font-size:11px;letter-spacing:0}.plan .match{gap:4px;font-size:13px}}
+  .day .d1{display:inline}
+  .day .d2{display:none}
+  .day br+.note{display:block}
+  .day br+.note::first-letter{text-transform:uppercase}
+  .day br{display:none}
+  details.day>summary{flex-wrap:nowrap;padding:11px 0}
+  .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:var(--sb);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
     background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
   .tabbar button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .tabbar button[aria-current="true"]{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font-weight:600}
@@ -627,8 +642,8 @@ function dagen(){
     var gs=by[dt].slice().sort(function(a,b){return (a.start||'')<(b.start||'')?-1:1});
     var w={};PL.forEach(function(p){w[p.id]=0});
     gs.forEach(function(g){var f=finals(g);if(f.winner)(g[f.winner]||[]).forEach(function(p){if(w[p]!=null)w[p]++})});
-    var sum=PL.slice().sort(function(a,b){return w[b.id]-w[a.id]}).map(function(p){return esc(p.n)+' '+w[p.id]}).join(' · ');
-    return '<details class="day" data-key="d:'+esc(dt)+'"'+(OPEN['d:'+dt]?' open':'')+'><summary><span><b style="font-family:var(--font-display);text-transform:capitalize">'+dayLabel(dt)+'</b><br><span class="note">'+gs.length+' '+(gs.length===1?'boom':'bomen')+' · gewonnen: '+sum+'</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>'
+    var sum=PL.slice().sort(function(a,b){return w[b.id]-w[a.id]}).map(function(p){return esc(p.n)+'&nbsp;'+w[p.id]}).join(' · ');
+    return '<details class="day" data-key="d:'+esc(dt)+'"'+(OPEN['d:'+dt]?' open':'')+'><summary><span><b style="font-family:var(--font-display);text-transform:capitalize">'+dayLabel(dt)+'</b><span class="note d1"> · '+gs.length+' '+(gs.length===1?'boom':'bomen')+'</span><br><span class="note"><span class="d2">'+gs.length+' '+(gs.length===1?'boom':'bomen')+' · </span>gewonnen: '+sum+'</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary>'
      +'<div class="day-body"><div class="games c'+(gs.length<=3?gs.length:(gs.length<=6&&gs.length!==4?3:4))+'">'+gs.map(function(g,i){return gameHtml(g,i)}).join('')+'</div>'
      +'</div></details>';
   }).join('');
