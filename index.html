@@ -247,9 +247,7 @@ details.game[open] .mini{display:none}
 .plan li{display:flex;flex-direction:column;gap:6px}
 .plan .duo2{font-weight:600}
 .plan .vs{font-size:12px;color:var(--muted)}
-.plantab td{line-height:1.7}
 @media (max-width:900px){.plan{grid-template-columns:minmax(0,1fr);gap:8px}.plan li{padding:12px 14px}.plan .match{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}}
-@media (max-width:560px){.plantab th,.plantab td{padding:9px 5px}.plantab th{letter-spacing:0}}
 
 /* editor */
 #editor{position:fixed;inset:0;background:rgba(10,12,24,.55);z-index:20;display:none;
@@ -605,18 +603,12 @@ function volgorde(){
     V.forEach(function(v){if(t.indexOf(v.a[0])>=0&&t.indexOf(v.a[1])>=0){v.n++;v.last=k}});
   });
   V.sort(function(x,y){return x.n-y.n||x.last-y.last});
-  return {v:V,bomen:[V[0],V[1],V[2],V[0],V[1]]};
+  return [V[0],V[1],V[2],V[0],V[1]];
 }
 function volgende(){
-  var o=volgorde(),een=o.v[2];
   function duo(t){return t.map(function(x){return '<span class="pu" style="--pc:var(--p-'+x+')">'+esc(NAME[x])+'</span>'}).join(' + ')}
-  function namen(t){return t.map(function(x){return esc(NAME[x])}).join(' + ')}
-  var waarom=een.n>o.v[1].n?'die verdeling is al het vaakst gespeeld':'die verdeling is het laatst gespeeld';
-  return '<section><div class="sec-head"><div class="eyebrow">Speelvolgorde</div><h2>Volgende speeldag</h2><p class="sub">'+namen(een.a)+' tegen '+namen(een.b)+' komt één keer aan bod, want '+waarom+'.</p></div>'
-    +'<ol class="plan">'+o.bomen.map(function(v,i){return '<li class="card"><div class="eyebrow">Boom '+(i+1)+'</div><div class="match"><div class="duo2">'+duo(v.a)+'</div><div class="vs">tegen</div><div class="duo2">'+duo(v.b)+'</div></div></li>'}).join('')+'</ol>'
-    +'<div class="card tbl-wrap"><table class="plantab"><thead><tr><th>Ploegen</th><th>Gespeeld</th><th>Erbij</th><th>Daarna</th></tr></thead><tbody>'
-    +o.v.map(function(v,i){var e=i<2?2:1;return '<tr><td>'+namen(v.a)+'<br>'+namen(v.b)+'</td><td>'+v.n+'</td><td>+'+e+'</td><td class="lead">'+(v.n+e)+'</td></tr>'}).join('')
-    +'</tbody></table></div></section>';
+  return '<section><div class="sec-head"><div class="eyebrow">Speelvolgorde</div><h2>Volgende speeldag</h2></div>'
+    +'<ol class="plan">'+volgorde().map(function(v,i){return '<li class="card"><div class="eyebrow">Boom '+(i+1)+'</div><div class="match"><div class="duo2">'+duo(v.a)+'</div><div class="vs">tegen</div><div class="duo2">'+duo(v.b)+'</div></div></li>'}).join('')+'</ol></section>';
 }
 var OPEN={};
 document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribute){var k=t.getAttribute('data-key');if(k){var was=OPEN[k];OPEN[k]=t.open;
