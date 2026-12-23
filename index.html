@@ -145,6 +145,13 @@ table.ttab th.sep{padding-left:18px}
 .card.player .badge{background:var(--pc);color:var(--pi)}
 .pu{text-decoration:underline;text-decoration-color:var(--pc);text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-skip-ink:none}
 
+.sec-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px}
+.switch{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:6px 0;cursor:pointer;font-weight:600;font-size:14px;border-radius:8px}
+.switch i{flex:none;position:relative;width:40px;height:24px;border-radius:99px;background:var(--muted)}
+.switch i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .2s}
+.switch[aria-checked="true"] i{background:var(--accent)}
+.switch[aria-checked="true"] i::after{transform:translateX(16px)}
+
 /* tempo */
 .tempo .rec .rn{font-size:28px}
 .rec .rn{white-space:nowrap}
@@ -290,14 +297,14 @@ var PL=[{id:'L',n:'Leon'},{id:'A',n:'Arne'},{id:'S',n:'Siebe'},{id:'Z',n:'Zeno'}
 var NAME={};PL.forEach(function(p){NAME[p.id]=p.n});
 var GLYPH={1:'♣︎',2:'♠︎',3:'♦︎',4:'♥︎'};
 var DEFAULT_SUITS={1:'Klavers',2:'Piekens',3:'Koekens',4:'Hertens'};
-var state={games:[],suits:Object.assign({},DEFAULT_SUITS),canEdit:false,db:null,loaded:false,error:'',ed:null,confirmDel:false};
+var state={games:[],suits:Object.assign({},DEFAULT_SUITS),canEdit:false,db:null,loaded:false,error:'',ed:null,confirmDel:false,lossNeg:false};
 var $root=document.getElementById('root'),$status=document.getElementById('status'),$ed=document.getElementById('editor');
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function suitHtml(t){if(t==='M')return '<span class="suit" style="font-weight:700">Mul</span>';return '<span class="suit'+(t>=3?' red':'')+'">'+GLYPH[t]+'</span>'}
 function toMin(s){if(!s)return null;var m=/^(\d{1,2}):(\d{2})/.exec(s);return m?(+m[1])*60+(+m[2]):null}
 function dur(g){var a=toMin(g.start),b=toMin(g.end);if(a==null||b==null)return null;var d=b-a;if(d<0)d+=1440;return d}
-function fmt1(x){return x==null||isNaN(x)?'–':(Math.round(x*10)/10).toString().replace('.',',')}
+function fmt1(x){return x==null||isNaN(x)?'–':(Math.round(x*10)/10).toString().replace('.',',').replace('-','−')}
 function fmtMin(m){if(m==null)return '–';m=Math.round(m);var h=Math.floor(m/60);return h?h+' u '+('0'+(m%60)).slice(-2)+' min':m+' min'}
 function isNum(x){return typeof x==='number'&&isFinite(x)}
 
@@ -317,7 +324,7 @@ function finals(g){
 }
 function compute(){
   var S={},suitTotals={1:0,2:0,3:0,4:0,M:0},totalRounds=0,durs=[],durRounds=0,durMinTot=0;
-  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
+  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealLost:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
   state.games.forEach(function(g){
     var f=finals(g),rs=analyze(g);
     ['a','b'].forEach(function(side){
@@ -327,7 +334,7 @@ function compute(){
     rs.forEach(function(r){
       totalRounds++;
       var s=S[r.d];
-      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts;if(pts>s.dealBest)s.dealBest=pts;if(pts>0)s.dealHit++;
+      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts;s.dealLost+=r.dealerTeam==='a'?r.db:r.da;if(pts>s.dealBest)s.dealBest=pts;if(pts>0)s.dealHit++;
         if(r.t==='M'){s.trump.M++;s.mul++;if(pts>0)s.mulWin++}else if(r.t>=1&&r.t<=4){s.trump[r.t]++}}
       if(r.t==='M'||(r.t>=1&&r.t<=4))suitTotals[r.t]++;
       var m=S[r.m];
@@ -461,10 +468,14 @@ function bestPartner(s){
     if(!best||rate>best.rate||(rate===best.rate&&p.g>best.g))best={q:q,w:p.w,g:p.g,rate:rate}});
   return best;
 }
+function lossSwitch(){
+  return '<button type="button" class="switch" role="switch" aria-checked="'+state.lossNeg+'" title="Punten van de tegenpartij op je eigen deel gaan af van je gemiddelde"><i aria-hidden="true"></i>Verlies telt negatief</button>';
+}
 function spelers(c){
   return '<div class="grid">'+c.rank.map(function(s,i){
     var bp=bestPartner(s);
-    var avgDeal=s.deals?s.dealPts/s.deals:null,hit=s.deals?Math.round(s.dealHit/s.deals*100):null;
+    var ownPts=state.lossNeg?s.dealPts-s.dealLost:s.dealPts;
+    var avgDeal=s.deals?ownPts/s.deals:null,hit=s.deals?Math.round(s.dealHit/s.deals*100):null;
     var win=s.played?Math.round(s.won/s.played*100):null;
     return '<div class="card player" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
     +'<dt>Bomen gewonnen</dt><dd>'+s.won+' van '+s.played+(win!=null?' ('+win+'%)':'')+'</dd>'
@@ -476,7 +487,7 @@ function spelers(c){
     +'</dl><h4 class="grp">Op eigen deel</h4><dl>'
     +'<dt>Gem. per deel</dt><dd>'+fmt1(avgDeal)+' ptn</dd>'
     +'<dt>Deel gescoord</dt><dd>'+(hit==null?'–':hit+'%')+' ('+s.dealHit+'/'+s.deals+')</dd>'
-    +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.dealPts/s.played:null)+' ptn</dd>'
+    +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?ownPts/s.played:null)+' ptn</dd>'
     +'<dt>Beste boom</dt><dd>'+s.boomBest+' ptn</dd>'
     +'</dl><h4 class="grp">Mul en meegaan</h4><dl><dt>Op de mul<span class="sub">'+(s.mul?'+'+s.mulWin+' / −'+(s.mul-s.mulWin):'&nbsp;')+'</span></dt><dd>'+s.mul+'×</dd>'
     +'<dt>Meegegaan<span class="sub">'+(s.mee?'+'+s.meePlus+' / −'+s.meeMin+(s.meeZero?' / 0:'+s.meeZero:''):'&nbsp;')+'</span></dt><dd>'+s.mee+'×</dd>'
@@ -572,6 +583,11 @@ document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribu
   t.querySelectorAll('details.game').forEach(function(g){g.open=true})}}}},true);
 var __w=0,__rt;
 if(window.addEventListener)window.addEventListener('resize',function(){clearTimeout(__rt);__rt=setTimeout(function(){var w=$root.clientWidth||0;if(w&&w!==__w){render()}},150)});
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.switch'))return;
+  state.lossNeg=!state.lossNeg;render();
+  var sw=$root.querySelector('.switch');if(sw)sw.focus({preventScroll:true});
+});
 function render(){
   var c=compute();
   __w=$root.clientWidth||0;
@@ -584,7 +600,7 @@ function render(){
    +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
    +records(c)
    +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
-   +'<section><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+spelers(c)+'</section>'
+   +'<section><div class="sec-row"><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+lossSwitch()+'</div>'+spelers(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
