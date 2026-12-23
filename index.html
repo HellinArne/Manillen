@@ -161,13 +161,15 @@ table.ttab th.sep{padding-left:18px}
 .rec .rl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .rec .rn{font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.1;color:var(--ink)}
 .rec .rs{font-size:13px;color:var(--muted)}
-.rec.duo{background-origin:border-box;background-clip:border-box}
+.rec.duo{border:0;padding:17px}
+@media (max-width:560px){.rec.duo{padding:13px}}
 .recs>.rec{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:4px;align-content:start}
 .rec.duo .rl,.rec.duo .rn,.rec.duo .rs{color:var(--pi)}
 .rec.duo .rl,.rec.duo .rs{opacity:.85}
 .rec.pc{background:var(--pc);border-color:var(--pc)}
 .rec.pc .rl,.rec.pc .rn,.rec.pc .rs{color:var(--pi)}
 .rec.pc .rl,.rec.pc .rs{opacity:.85}
+@media (min-width:901px){.recs>.rec:last-child:nth-child(7){grid-column:span 2}}
 @media (max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr))}.recs>.rec:last-child:nth-child(odd){grid-column:1/-1}}
 .tempo.streakrow{grid-template-columns:minmax(150px,260px);margin-bottom:14px}
 .tempo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
@@ -324,9 +326,11 @@ function finals(g){
 }
 /* met de knop aan: punten van de tegenpartij in een deel, enkel af te trekken bij de speler van wie het deel is */
 function lost(r){return state.lossNeg?(r.dealerTeam==='a'?r.db:r.da):0}
+/* meegaan verdubbelt het deel: de helft van de punten is extra, gewonnen (+) of verloren (−) voor wie meeging */
+function meeExtra(g,r){return ((g.a||[]).indexOf(r.m)>=0?r.da-r.db:r.db-r.da)/2}
 function compute(){
   var S={},suitTotals={1:0,2:0,3:0,4:0,M:0},totalRounds=0,durs=[],durRounds=0,durMinTot=0;
-  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
+  PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,meeExtra:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
   state.games.forEach(function(g){
     var f=finals(g),rs=analyze(g);
     ['a','b'].forEach(function(side){
@@ -340,7 +344,7 @@ function compute(){
         if(r.t==='M'){s.trump.M++;s.mul++;if(pts>0)s.mulWin++}else if(r.t>=1&&r.t<=4){s.trump[r.t]++}}
       if(r.t==='M'||(r.t>=1&&r.t<=4))suitTotals[r.t]++;
       var m=S[r.m];
-      if(m){m.mee++;if(r.r==='+')m.meePlus++;else if(r.r==='-')m.meeMin++;else if(r.r==='0')m.meeZero++;if(r.s==='zelf')m.zelf++;else if(r.s==='maat'){m.maat++;var team=(g.a||[]).indexOf(r.m)>=0?g.a:g.b;var pt=(team||[]).filter(function(x){return x!==r.m})[0];if(S[pt])S[pt].werkMaat++}}
+      if(m){m.mee++;m.meeExtra+=meeExtra(g,r);if(r.r==='+')m.meePlus++;else if(r.r==='-')m.meeMin++;else if(r.r==='0')m.meeZero++;if(r.s==='zelf')m.zelf++;else if(r.s==='maat'){m.maat++;var team=(g.a||[]).indexOf(r.m)>=0?g.a:g.b;var pt=(team||[]).filter(function(x){return x!==r.m})[0];if(S[pt])S[pt].werkMaat++}}
     });
     var d=dur(g);if(d!=null){durs.push({g:g,d:d,n:rs.length});durMinTot+=d;durRounds+=rs.length}
   });
@@ -366,12 +370,13 @@ function compute(){
   var pb=null;Object.keys(pairs).forEach(function(k){var o=pairs[k];if(o.p<2)return;
     if(!pb||o.w/o.p>pb.w/pb.p||(o.w/o.p===pb.w/pb.p&&o.p>pb.p))pb=o});
   var dv=0,dvWho=[],dvIds=[];PL.forEach(function(p){var v=S[p.id].mee;if(v>dv){dv=v;dvWho=[p.n];dvIds=[p.id]}else if(v===dv&&v>0){dvWho.push(p.n);dvIds.push(p.id)}});
+  var me=0,meWho=[],meIds=[];PL.forEach(function(p){var v=S[p.id].meeExtra;if(v>me){me=v;meWho=[p.n];meIds=[p.id]}else if(v===me&&v>0){meWho.push(p.n);meIds.push(p.id)}});
   var bd=0,bdWho=[],bdIds=[],bdDate=null;PL.forEach(function(p){var v=S[p.id].boomBest;if(v>bd){bd=v;bdWho=[p.n];bdIds=[p.id];bdDate=S[p.id].boomBestDate}else if(v===bd&&v>0){bdWho.push(p.n);bdIds.push(p.id)}});
   var big=null,small=null;
   state.games.forEach(function(g){var f=finals(g);if(!f.winner)return;var diff=Math.abs(f.a-f.b);var wt=f.winner==='a'?g.a:g.b;
     var o={diff:diff,w:Math.max(f.a,f.b),l:Math.min(f.a,f.b),team:(wt||[]).map(function(x){return NAME[x]}).join(' + '),date:g.date};
     if(!big||diff>big.diff)big=o;if(!small||diff<small.diff)small=o});
-  return {streak:{n:best,who:bestWho,ids:bestIds},lstreak:{n:lbest,who:lWho,ids:lIds},mulking:{n:mk,who:mkWho,ids:mkIds},durver:{n:dv,who:dvWho,ids:dvIds},koppel:pb,bestDeal:{n:bd,who:bdWho,ids:bdIds,date:bdDate},big:big,small:small,S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
+  return {streak:{n:best,who:bestWho,ids:bestIds},lstreak:{n:lbest,who:lWho,ids:lIds},mulking:{n:mk,who:mkWho,ids:mkIds},durver:{n:dv,who:dvWho,ids:dvIds},meeExtra:{n:me,who:meWho,ids:meIds},koppel:pb,bestDeal:{n:bd,who:bdWho,ids:bdIds,date:bdDate},big:big,small:small,S:S,rank:rank,suitTotals:suitTotals,totalRounds:totalRounds,durs:durs,durMinTot:durMinTot,durRounds:durRounds};
 }
 
 /* ----- weergave ----- */
@@ -500,15 +505,18 @@ function spelers(c){
   }).join('')+'</div>';
 }
 function records(c){
-  function tile(l,big,sub,ids){n++;var st=ids&&ids.length===1?' style="--pc:var(--rec-'+ids[0]+');--pi:#fff"':'';return '<div class="card rec'+(st?' pc':'')+'"'+st+'><div class="rl">'+l+'</div><div class="rn num">'+big+'</div><div class="rs">'+sub+'</div></div>'}
+  function duo(ids){return ' duo" style="background:linear-gradient(100deg in oklab,'+ids.map(function(x,i){return 'var(--rec-'+x+') '+Math.round(100*i/(ids.length-1))+'%'}).join(',')+');--pi:#fff"'}
+  /* één recordhouder: zijn kleur; gedeeld record: verloop van de kleuren */
+  function tile(l,big,sub,ids){n++;var k=ids||[],st=k.length>1?duo(k):(k.length?' pc" style="--pc:var(--rec-'+k[0]+');--pi:#fff"':'"');return '<div class="card rec'+st+'><div class="rl">'+l+'</div><div class="rn num">'+big+'</div><div class="rs">'+sub+'</div></div>'}
   function game(o){return o?esc(o.team)+' · '+esc(shortDate(o.date)):''}
   var t='',n=0;
   if(c.streak.n>0)t+=tile('Langste win streak',c.streak.n+(c.streak.n===1?' boom':' bomen'),esc(c.streak.who.join(' · ')),c.streak.ids);
   if(c.lstreak.n>0)t+=tile('Langste losing streak',c.lstreak.n+(c.lstreak.n===1?' boom':' bomen'),esc(c.lstreak.who.join(' · ')),c.lstreak.ids);
   if(c.mulking.n>0)t+=tile('Mulkoning',c.mulking.n+'× mul',esc(c.mulking.who.join(' · ')),c.mulking.ids);
+  if(c.meeExtra.n>0)t+=tile('Meekoning',fmt1(c.meeExtra.n)+' ptn',esc(c.meeExtra.who.join(' · '))+' · extra door mee te gaan',c.meeExtra.ids);
   if(c.durver.n>0)t+=tile('Durver',c.durver.n+'× mee',esc(c.durver.who.join(' · ')),c.durver.ids);
-  if(c.koppel){n++;var k=c.koppel,ia=k.ids[0],ib=k.ids[1],ink='#fff';
-    t+='<div class="card rec duo" style="background:linear-gradient(100deg in oklab,var(--rec-'+ia+') 0%,var(--rec-'+ib+') 100%);border:0;padding:17px;--pi:'+ink+'"><div class="rl">Beste duo</div><div class="rn num">'+Math.round(100*k.w/k.p)+'%</div><div class="rs">'+esc(NAME[ia]+' + '+NAME[ib])+' · '+k.w+' op '+k.p+' bomen</div></div>';}
+  if(c.koppel){n++;var k=c.koppel,ia=k.ids[0],ib=k.ids[1];
+    t+='<div class="card rec'+duo(k.ids)+'><div class="rl">Beste duo</div><div class="rn num">'+Math.round(100*k.w/k.p)+'%</div><div class="rs">'+esc(NAME[ia]+' + '+NAME[ib])+' · '+k.w+' op '+k.p+' bomen</div></div>';}
   if(c.bestDeal.n>0)t+=tile('Meeste punten op eigen deel in één boom',c.bestDeal.n+' ptn',esc(c.bestDeal.who.join(' · '))+(c.bestDeal.date?' · '+esc(shortDate(c.bestDeal.date)):''),c.bestDeal.ids);
   if(!t)return '';
   return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+(n>4?Math.ceil(n/2):n)+'">'+t+'</div></section>';
