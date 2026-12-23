@@ -257,10 +257,9 @@ details.game[open] .mini{display:none}
   #root[data-tab="troef"] section:not([data-tab="troef"]),
   #root[data-tab="spelers"] section:not([data-tab="spelers"]),
   #root[data-tab="dagen"] section:not([data-tab="dagen"]){display:none}
-  .pkeuze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-  .pkeuze button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 2px;border:2px solid transparent;border-radius:99px;background:transparent;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .pkeuze button::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--pc)}
-  .pkeuze button[aria-pressed="true"]{background:var(--surface);border-color:var(--pc);color:var(--ink)}
+  .pkeuze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .pkeuze button{min-width:0;min-height:44px;padding:6px 2px;border:2px solid var(--pc);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pkeuze button[aria-pressed="true"]{background:var(--pc);color:#fff}
   .pkeuze button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
   #root .grid{grid-template-columns:minmax(0,1fr)}
   .player:not(.sel){display:none}
