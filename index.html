@@ -250,13 +250,20 @@ details.game[open] .mini{display:none}
 @media (max-width:900px){.plan{grid-template-columns:minmax(0,1fr);gap:8px}.plan li{padding:12px 14px}.plan .match{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}}
 
 /* navigatiebalk onderaan, enkel op gsm: elk tabblad toont zijn eigen secties */
-.tabbar{display:none}
+.tabbar,.pkeuze{display:none}
 @media (max-width:640px){
   body{padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 92px)}
   #root[data-tab="stand"] section:not([data-tab="stand"]),
   #root[data-tab="troef"] section:not([data-tab="troef"]),
   #root[data-tab="spelers"] section:not([data-tab="spelers"]),
   #root[data-tab="dagen"] section:not([data-tab="dagen"]){display:none}
+  .pkeuze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .pkeuze button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:6px 2px;border:2px solid transparent;border-radius:99px;background:transparent;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pkeuze button::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--pc)}
+  .pkeuze button[aria-pressed="true"]{background:var(--surface);border-color:var(--pc);color:var(--ink)}
+  .pkeuze button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+  #root .grid{grid-template-columns:minmax(0,1fr)}
+  .player:not(.sel){display:none}
   .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
     background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
   .tabbar button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -504,11 +511,13 @@ function lossSwitch(){
   return '<button type="button" class="switch" role="switch" aria-checked="'+state.lossNeg+'" title="Punten die de tegenpartij haalt op jouw eigen deel gaan van jouw punten af"><i aria-hidden="true"></i>Verlies telt negatief</button>';
 }
 function spelers(c){
-  return '<div class="grid">'+c.rank.map(function(s,i){
+  state.who=state.who||c.rank[0].id;
+  return '<div class="pkeuze" role="group" aria-label="Kies een speler">'+c.rank.map(function(s){return '<button type="button" data-who="'+s.id+'" aria-pressed="'+(s.id===state.who)+'" style="--pc:var(--p-'+s.id+')">'+esc(NAME[s.id])+'</button>'}).join('')+'</div>'
+   +'<div class="grid">'+c.rank.map(function(s,i){
     var bp=bestPartner(s);
     var avgDeal=s.deals?s.dealPts/s.deals:null,hit=s.deals?Math.round(s.dealHit/s.deals*100):null;
     var win=s.played?Math.round(s.won/s.played*100):null;
-    return '<div class="card player" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
+    return '<div class="card player'+(s.id===state.who?' sel':'')+'" data-id="'+s.id+'" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
     +'<dt>Bomen gewonnen</dt><dd>'+s.won+' van '+s.played+(win!=null?' ('+win+'%)':'')+'</dd>'
     +'<dt>Langste win streak</dt><dd>'+s.streak+(s.streak===1?' boom':' bomen')+'</dd>'
     +'<dt>Langste losing streak</dt><dd>'+s.lstreak+(s.lstreak===1?' boom':' bomen')+'</dd>'
@@ -656,6 +665,14 @@ function render(){
    +volgende()
    +'<section data-tab="dagen"><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
+
+/* ----- spelerkeuze (gsm) ----- */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-who]');if(!b)return;
+  state.who=b.getAttribute('data-who');
+  $root.querySelectorAll('[data-who]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  $root.querySelectorAll('.player').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-id')===state.who)});
+});
 
 /* ----- navigatiebalk (gsm) ----- */
 var TABS=[
