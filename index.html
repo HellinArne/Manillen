@@ -242,6 +242,15 @@ details.game[open] .mini{display:none}
 .empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .status{font-size:13px;color:var(--muted)}
 
+/* volgende speeldag */
+.plan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.plan li{display:flex;flex-direction:column;gap:6px}
+.plan .duo2{font-weight:600}
+.plan .vs{font-size:12px;color:var(--muted)}
+.plantab td{line-height:1.7}
+@media (max-width:900px){.plan{grid-template-columns:minmax(0,1fr);gap:8px}.plan li{padding:12px 14px}.plan .match{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}}
+@media (max-width:560px){.plantab th,.plantab td{padding:9px 5px}.plantab th{letter-spacing:0}}
+
 /* editor */
 #editor{position:fixed;inset:0;background:rgba(10,12,24,.55);z-index:20;display:none;
   padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow-y:auto}
@@ -588,6 +597,27 @@ function dagen(){
      +'</div></details>';
   }).join('');
 }
+/* Volgende speeldag: 5 bomen over 3 ploegverdelingen, dus één verdeling komt maar één keer aan bod. Dat is de meest gespeelde (bij gelijke stand de laatst gespeelde), zodat het verschil zich over de speeldagen uitvlakt. */
+function volgorde(){
+  var V=[1,2,3].map(function(i){var a=[PL[0].id,PL[i].id];return {a:a,b:PL.map(function(p){return p.id}).filter(function(x){return a.indexOf(x)<0}),n:0,last:-1}});
+  state.games.slice().sort(function(x,y){return String(x.date||'').localeCompare(String(y.date||''))||String(x.start||'').localeCompare(String(y.start||''))}).forEach(function(g,k){
+    var t=(g.a||[]).indexOf(PL[0].id)>=0?g.a:(g.b||[]);
+    V.forEach(function(v){if(t.indexOf(v.a[0])>=0&&t.indexOf(v.a[1])>=0){v.n++;v.last=k}});
+  });
+  V.sort(function(x,y){return x.n-y.n||x.last-y.last});
+  return {v:V,bomen:[V[0],V[1],V[2],V[0],V[1]]};
+}
+function volgende(){
+  var o=volgorde(),een=o.v[2];
+  function duo(t){return t.map(function(x){return '<span class="pu" style="--pc:var(--p-'+x+')">'+esc(NAME[x])+'</span>'}).join(' + ')}
+  function namen(t){return t.map(function(x){return esc(NAME[x])}).join(' + ')}
+  var waarom=een.n>o.v[1].n?'die verdeling is al het vaakst gespeeld':'die verdeling is het laatst gespeeld';
+  return '<section><div class="sec-head"><div class="eyebrow">Speelvolgorde</div><h2>Volgende speeldag</h2><p class="sub">'+namen(een.a)+' tegen '+namen(een.b)+' komt één keer aan bod, want '+waarom+'.</p></div>'
+    +'<ol class="plan">'+o.bomen.map(function(v,i){return '<li class="card"><div class="eyebrow">Boom '+(i+1)+'</div><div class="match"><div class="duo2">'+duo(v.a)+'</div><div class="vs">tegen</div><div class="duo2">'+duo(v.b)+'</div></div></li>'}).join('')+'</ol>'
+    +'<div class="card tbl-wrap"><table class="plantab"><thead><tr><th>Ploegen</th><th>Gespeeld</th><th>Erbij</th><th>Daarna</th></tr></thead><tbody>'
+    +o.v.map(function(v,i){var e=i<2?2:1;return '<tr><td>'+namen(v.a)+'<br>'+namen(v.b)+'</td><td>'+v.n+'</td><td>+'+e+'</td><td class="lead">'+(v.n+e)+'</td></tr>'}).join('')
+    +'</tbody></table></div></section>';
+}
 var OPEN={};
 document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribute){var k=t.getAttribute('data-key');if(k){var was=OPEN[k];OPEN[k]=t.open;
  if(k.indexOf('d:')===0&&t.open&&!was&&window.matchMedia&&matchMedia('(min-width:1101px)').matches){
@@ -613,6 +643,7 @@ function render(){
    +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
    +'<section><div class="sec-row"><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+lossSwitch()+'</div>'+spelers(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
+   +volgende()
    +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
 
