@@ -252,7 +252,11 @@ details.game[open] .mini{display:none}
 /* navigatiebalk onderaan, enkel op gsm: elk tabblad toont zijn eigen secties */
 .tabbar,.pkeuze{display:none}
 @media (max-width:640px){
-  body{padding-top:12px;padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px)}
+  /* de pagina zelf staat vast, alleen #pagina scrolt: zo schuift de adresbalk van de browser niet en blijft de navigatiebalk staan */
+  html,body{height:100%;overflow:hidden}
+  body{padding:0}
+  #pagina{display:block;position:fixed;inset:0;max-width:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding:12px max(16px,env(safe-area-inset-right,0px)) calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px) max(16px,env(safe-area-inset-left,0px))}
   #root[data-tab="stand"] section:not([data-tab="stand"]),
   #root[data-tab="troef"] section:not([data-tab="troef"]),
   #root[data-tab="spelers"] section:not([data-tab="spelers"]),
@@ -319,7 +323,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px
 
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="pagina">
   <header>
     <div>
       <div class="eyebrow">Leon · Arne · Siebe · Zeno</div>
@@ -688,14 +692,14 @@ var TABS=[
   {id:'troef',n:'Troeven',i:'<path d="M12 3.5c2.6 3.4 7 5.6 7 9.3a3.6 3.6 0 0 1-6.3 2.3c0 2 .6 3.7 1.8 5.4h-5c1.2-1.7 1.8-3.4 1.8-5.4A3.6 3.6 0 0 1 5 12.8c0-3.7 4.4-5.9 7-9.3z"/>'},
   {id:'spelers',n:'Spelers',i:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.6 0 4.4 1.6 5 4.4"/>'},
   {id:'dagen',n:'Speeldagen',i:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'}
-],$tabs=document.getElementById('tabs'),tabY={};
+],$tabs=document.getElementById('tabs'),$pagina=document.getElementById('pagina'),tabY={};
 function setTab(id){
   var cur=$root.getAttribute('data-tab');
-  if(cur===id){window.scrollTo(0,0);return}
-  if(cur)tabY[cur]=window.scrollY;
+  if(cur===id){$pagina.scrollTop=0;return}
+  if(cur)tabY[cur]=$pagina.scrollTop;
   $root.setAttribute('data-tab',id);
   $tabs.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-current',String(b.getAttribute('data-tab')===id))});
-  if(cur)window.scrollTo(0,tabY[id]||0);
+  if(cur)$pagina.scrollTop=tabY[id]||0;
 }
 $tabs.innerHTML=TABS.map(function(t){return '<button type="button" data-tab="'+t.id+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+t.i+'</svg>'+t.n+'</button>'}).join('');
 $tabs.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setTab(b.getAttribute('data-tab'))});
