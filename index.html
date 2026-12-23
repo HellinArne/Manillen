@@ -252,18 +252,24 @@ details.game[open] .mini{display:none}
 /* navigatiebalk onderaan, enkel op gsm: elk tabblad toont zijn eigen secties */
 .tabbar,.pkeuze{display:none}
 @media (max-width:640px){
-  body{padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 92px)}
+  body{padding-top:12px;padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px)}
   #root[data-tab="stand"] section:not([data-tab="stand"]),
   #root[data-tab="troef"] section:not([data-tab="troef"]),
   #root[data-tab="spelers"] section:not([data-tab="spelers"]),
   #root[data-tab="dagen"] section:not([data-tab="dagen"]){display:none}
-  header{display:none}
+  header,.sec-head>.eyebrow{display:none}
   .pkeuze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-  .pkeuze button{min-width:0;min-height:44px;padding:6px 2px;border:2px solid var(--pc);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pkeuze button{min-width:0;min-height:40px;padding:4px 2px;border:2px solid var(--pc);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .pkeuze button[aria-pressed="true"]{background:var(--pc);color:#fff}
   .pkeuze button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
   #root .grid{grid-template-columns:minmax(0,1fr)}
-  .player:not(.sel){display:none}
+  .player:not(.sel),.player .head{display:none}
+  section[data-tab="spelers"]{gap:8px}
+  .card.player{padding:14px 14px 8px}
+  .player dl{margin-top:4px;gap:2px 12px;line-height:20px}
+  .player dt .sub{display:inline;margin:0 0 0 6px;line-height:1}
+  .player .grp{margin-top:6px;padding-top:7px}
+  .player .head+.grp{margin-top:0;padding-top:0;border-top:0}
   .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
     background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
   .tabbar button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
