@@ -145,6 +145,13 @@ table.ttab th.sep{padding-left:18px}
 .card.player .badge{background:var(--pc);color:var(--pi)}
 .pu{text-decoration:underline;text-decoration-color:var(--pc);text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-skip-ink:none}
 
+.sec-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px}
+.switch{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:6px 0;cursor:pointer;font-weight:600;font-size:14px;border-radius:8px}
+.switch i{flex:none;position:relative;width:40px;height:24px;border-radius:99px;background:var(--muted)}
+.switch i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .2s}
+.switch[aria-checked="true"] i{background:var(--accent)}
+.switch[aria-checked="true"] i::after{transform:translateX(16px)}
+
 /* tempo */
 .tempo .rec .rn{font-size:28px}
 .rec .rn{white-space:nowrap}
@@ -290,14 +297,14 @@ var PL=[{id:'L',n:'Leon'},{id:'A',n:'Arne'},{id:'S',n:'Siebe'},{id:'Z',n:'Zeno'}
 var NAME={};PL.forEach(function(p){NAME[p.id]=p.n});
 var GLYPH={1:'♣︎',2:'♠︎',3:'♦︎',4:'♥︎'};
 var DEFAULT_SUITS={1:'Klavers',2:'Piekens',3:'Koekens',4:'Hertens'};
-var state={games:[],suits:Object.assign({},DEFAULT_SUITS),canEdit:false,db:null,loaded:false,error:'',ed:null,confirmDel:false};
+var state={games:[],suits:Object.assign({},DEFAULT_SUITS),canEdit:false,db:null,loaded:false,error:'',ed:null,confirmDel:false,lossNeg:false};
 var $root=document.getElementById('root'),$status=document.getElementById('status'),$ed=document.getElementById('editor');
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function suitHtml(t){if(t==='M')return '<span class="suit" style="font-weight:700">Mul</span>';return '<span class="suit'+(t>=3?' red':'')+'">'+GLYPH[t]+'</span>'}
 function toMin(s){if(!s)return null;var m=/^(\d{1,2}):(\d{2})/.exec(s);return m?(+m[1])*60+(+m[2]):null}
 function dur(g){var a=toMin(g.start),b=toMin(g.end);if(a==null||b==null)return null;var d=b-a;if(d<0)d+=1440;return d}
-function fmt1(x){return x==null||isNaN(x)?'–':(Math.round(x*10)/10).toString().replace('.',',')}
+function fmt1(x){return x==null||isNaN(x)?'–':(Math.round(x*10)/10).toString().replace('.',',').replace('-','−')}
 function fmtMin(m){if(m==null)return '–';m=Math.round(m);var h=Math.floor(m/60);return h?h+' u '+('0'+(m%60)).slice(-2)+' min':m+' min'}
 function isNum(x){return typeof x==='number'&&isFinite(x)}
 
@@ -315,6 +322,8 @@ function finals(g){
   if(!isNum(fa)||!isNum(fb)){var pa=0,pb=0;(g.rounds||[]).forEach(function(r){if(isNum(r.a))pa=Math.max(pa,r.a);if(isNum(r.b))pb=Math.max(pb,r.b)});if(!isNum(fa))fa=pa;if(!isNum(fb))fb=pb}
   return {a:fa,b:fb,winner:fa>fb?'a':(fb>fa?'b':null)};
 }
+/* met de knop aan: punten van de tegenpartij in een deel, enkel af te trekken bij de speler van wie het deel is */
+function lost(r){return state.lossNeg?(r.dealerTeam==='a'?r.db:r.da):0}
 function compute(){
   var S={},suitTotals={1:0,2:0,3:0,4:0,M:0},totalRounds=0,durs=[],durRounds=0,durMinTot=0;
   PL.forEach(function(p){S[p.id]={id:p.id,played:0,won:0,pts:0,deals:0,dealPts:0,dealHit:0,dealBest:0,trump:{1:0,2:0,3:0,4:0,M:0},mul:0,mulWin:0,mee:0,meePlus:0,meeMin:0,meeZero:0,zelf:0,maat:0,werkMaat:0,partners:{}}});
@@ -327,7 +336,7 @@ function compute(){
     rs.forEach(function(r){
       totalRounds++;
       var s=S[r.d];
-      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts;if(pts>s.dealBest)s.dealBest=pts;if(pts>0)s.dealHit++;
+      if(s){s.deals++;var pts=r.dealerTeam==='a'?r.da:r.db;s.dealPts+=pts-lost(r);s.pts-=lost(r);if(pts>s.dealBest)s.dealBest=pts;if(pts>0)s.dealHit++;
         if(r.t==='M'){s.trump.M++;s.mul++;if(pts>0)s.mulWin++}else if(r.t>=1&&r.t<=4){s.trump[r.t]++}}
       if(r.t==='M'||(r.t>=1&&r.t<=4))suitTotals[r.t]++;
       var m=S[r.m];
@@ -347,9 +356,9 @@ function compute(){
     order.forEach(function(g){var side=(g.a||[]).indexOf(p.id)>=0?'a':((g.b||[]).indexOf(p.id)>=0?'b':null);if(!side)return;
       var f=finals(g);if(f.winner&&f.winner!==side){cur++;if(cur>mx)mx=cur}else cur=0});
     S[p.id].lstreak=mx;if(mx>lbest){lbest=mx;lWho=[p.n];lIds=[p.id]}else if(mx===lbest&&mx>0){lWho.push(p.n);lIds.push(p.id)}});
-  PL.forEach(function(p){S[p.id].boomBest=0;S[p.id].boomBestDate=null;S[p.id].boomBestN=0});
-  order.forEach(function(g){var gd={};analyze(g).forEach(function(r){var pts=r.dealerTeam==='a'?r.da:r.db;gd[r.d]=(gd[r.d]||0)+pts});
-    [].concat(g.a||[],g.b||[]).forEach(function(pid){var s2=S[pid];if(!s2)return;var v=gd[pid]||0;if(v>s2.boomBest){s2.boomBest=v;s2.boomBestDate=g.date}})});
+  PL.forEach(function(p){S[p.id].boomBest=null;S[p.id].boomBestDate=null;S[p.id].boomBestN=0});
+  order.forEach(function(g){var gd={};analyze(g).forEach(function(r){var pts=r.dealerTeam==='a'?r.da:r.db;gd[r.d]=(gd[r.d]||0)+pts-lost(r)});
+    [].concat(g.a||[],g.b||[]).forEach(function(pid){var s2=S[pid];if(!s2)return;var v=gd[pid]||0;if(s2.boomBest==null||v>s2.boomBest){s2.boomBest=v;s2.boomBestDate=g.date}})});
   var mk=0,mkWho=[],mkIds=[];PL.forEach(function(p){var v=S[p.id].mul;if(v>mk){mk=v;mkWho=[p.n];mkIds=[p.id]}else if(v===mk&&v>0){mkWho.push(p.n);mkIds.push(p.id)}});
   var pairs={};
   state.games.forEach(function(g){var f=finals(g);if(!f.winner)return;
@@ -368,7 +377,7 @@ function compute(){
 /* ----- weergave ----- */
 function podium(c){
   var r=c.rank;
-  function pod(p,pos){return '<div class="pod r'+pos+'" style="--pc:var(--p-'+p.id+');--pi:var(--pi-'+p.id+')"><div class="who"><div class="pn">'+esc(NAME[p.id])+'</div><div class="pm num">'+p.won+' ~ '+p.pts+' ptn</div></div><div class="blk">'+pos+'</div></div>'}
+  function pod(p,pos){return '<div class="pod r'+pos+'" style="--pc:var(--p-'+p.id+');--pi:var(--pi-'+p.id+')"><div class="who"><div class="pn">'+esc(NAME[p.id])+'</div><div class="pm num">'+p.won+' ~ '+fmt1(p.pts)+' ptn</div></div><div class="blk">'+pos+'</div></div>'}
   var h='<div class="podium">'+pod(r[1],2)+pod(r[0],1)+pod(r[2],3)+pod(r[3],4)+'</div>';
   h+=posChart();
   return h;
@@ -380,6 +389,7 @@ function standingsByDate(){
   return gs.map(function(o,k){
     var g=o.g,f=finals(g);
     ['a','b'].forEach(function(side){(g[side]||[]).forEach(function(pid){var s=S[pid];if(!s)return;s.pts+=f[side];if(f.winner===side)s.won++})});
+    analyze(g).forEach(function(r){if(S[r.d])S[r.d].pts-=lost(r)});
     var snap={};PL.forEach(function(p){snap[p.id]={id:p.id,won:S[p.id].won,pts:S[p.id].pts}});
     var order=PL.map(function(p){return snap[p.id]}).sort(function(x,y){return y.won-x.won||y.pts-x.pts||x.id.localeCompare(y.id)});
     var pos={};order.forEach(function(s,i){pos[s.id]=i+1});
@@ -416,7 +426,7 @@ function posChart(){
   PL.forEach(function(pl,k){
     var col='var(--p-'+pl.id+')';
     H.forEach(function(h,i){
-      var st=h.S[pl.id],tip=pl.n+' · '+shortDate(h.date)+' · '+st.won+(st.won===1?' boom':' bomen')+' · plaats '+h.pos[pl.id]+' · '+st.pts+' ptn';
+      var st=h.S[pl.id],tip=pl.n+' · '+shortDate(h.date)+' · '+st.won+(st.won===1?' boom':' bomen')+' · plaats '+h.pos[pl.id]+' · '+fmt1(st.pts)+' ptn';
       s+='<circle cx="'+x(i+1)+'" cy="'+y(st.won,k)+'" r="5" fill="'+col+'" stroke="var(--surface)" stroke-width="2"/>';
       s+='<circle cx="'+x(i+1)+'" cy="'+y(st.won,k)+'" r="14" fill="transparent"><title>'+esc(tip)+'</title></circle>';
     });
@@ -461,6 +471,9 @@ function bestPartner(s){
     if(!best||rate>best.rate||(rate===best.rate&&p.g>best.g))best={q:q,w:p.w,g:p.g,rate:rate}});
   return best;
 }
+function lossSwitch(){
+  return '<button type="button" class="switch" role="switch" aria-checked="'+state.lossNeg+'" title="Punten die de tegenpartij haalt op jouw eigen deel gaan van jouw punten af"><i aria-hidden="true"></i>Verlies telt negatief</button>';
+}
 function spelers(c){
   return '<div class="grid">'+c.rank.map(function(s,i){
     var bp=bestPartner(s);
@@ -470,14 +483,14 @@ function spelers(c){
     +'<dt>Bomen gewonnen</dt><dd>'+s.won+' van '+s.played+(win!=null?' ('+win+'%)':'')+'</dd>'
     +'<dt>Langste win streak</dt><dd>'+s.streak+(s.streak===1?' boom':' bomen')+'</dd>'
     +'<dt>Langste losing streak</dt><dd>'+s.lstreak+(s.lstreak===1?' boom':' bomen')+'</dd>'
-    +'<dt>Punten totaal</dt><dd>'+s.pts+'</dd>'
+    +'<dt>Punten totaal</dt><dd>'+fmt1(s.pts)+'</dd>'
     +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.pts/s.played:null)+'</dd>'
 
     +'</dl><h4 class="grp">Op eigen deel</h4><dl>'
     +'<dt>Gem. per deel</dt><dd>'+fmt1(avgDeal)+' ptn</dd>'
     +'<dt>Deel gescoord</dt><dd>'+(hit==null?'–':hit+'%')+' ('+s.dealHit+'/'+s.deals+')</dd>'
     +'<dt>Gem. per boom</dt><dd>'+fmt1(s.played?s.dealPts/s.played:null)+' ptn</dd>'
-    +'<dt>Beste boom</dt><dd>'+s.boomBest+' ptn</dd>'
+    +'<dt>Beste boom</dt><dd>'+fmt1(s.boomBest)+' ptn</dd>'
     +'</dl><h4 class="grp">Mul en meegaan</h4><dl><dt>Op de mul<span class="sub">'+(s.mul?'+'+s.mulWin+' / −'+(s.mul-s.mulWin):'&nbsp;')+'</span></dt><dd>'+s.mul+'×</dd>'
     +'<dt>Meegegaan<span class="sub">'+(s.mee?'+'+s.meePlus+' / −'+s.meeMin+(s.meeZero?' / 0:'+s.meeZero:''):'&nbsp;')+'</span></dt><dd>'+s.mee+'×</dd>'
     +'<dt>Mee, zelf het werk</dt><dd>'+s.zelf+'×</dd>'
@@ -572,6 +585,11 @@ document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.getAttribu
   t.querySelectorAll('details.game').forEach(function(g){g.open=true})}}}},true);
 var __w=0,__rt;
 if(window.addEventListener)window.addEventListener('resize',function(){clearTimeout(__rt);__rt=setTimeout(function(){var w=$root.clientWidth||0;if(w&&w!==__w){render()}},150)});
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.switch'))return;
+  state.lossNeg=!state.lossNeg;render();
+  var sw=$root.querySelector('.switch');if(sw)sw.focus({preventScroll:true});
+});
 function render(){
   var c=compute();
   __w=$root.clientWidth||0;
@@ -584,7 +602,7 @@ function render(){
    +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
    +records(c)
    +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
-   +'<section><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+spelers(c)+'</section>'
+   +'<section><div class="sec-row"><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+lossSwitch()+'</div>'+spelers(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
    +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
