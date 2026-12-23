@@ -249,6 +249,37 @@ details.game[open] .mini{display:none}
 .plan .vs{font-size:12px;color:var(--muted)}
 @media (max-width:900px){.plan{grid-template-columns:minmax(0,1fr);gap:8px}.plan li{padding:12px 14px}.plan .match{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}}
 
+/* navigatiebalk onderaan, enkel op gsm: elk tabblad toont zijn eigen secties */
+.tabbar,.pkeuze{display:none}
+@media (max-width:640px){
+  body{padding-top:12px;padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 72px)}
+  #root[data-tab="stand"] section:not([data-tab="stand"]),
+  #root[data-tab="troef"] section:not([data-tab="troef"]),
+  #root[data-tab="spelers"] section:not([data-tab="spelers"]),
+  #root[data-tab="dagen"] section:not([data-tab="dagen"]){display:none}
+  header,.sec-head>.eyebrow{display:none}
+  .pkeuze{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .pkeuze button{min-width:0;min-height:40px;padding:4px 2px;border:2px solid var(--pc);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .pkeuze button[aria-pressed="true"]{background:var(--pc);color:#fff}
+  .pkeuze button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+  #root .grid{grid-template-columns:minmax(0,1fr)}
+  .player:not(.sel){display:none}
+  /* --x: de ruimte die op dit scherm over is, verdeeld over de regels, zodat de kaart het scherm vult; --h: hoogte voor naam en plaats, 0 op schermen korter dan 740px */
+  section[data-tab="spelers"]{--h:clamp(0px,(100svh - 739px)*99,40px);--x:clamp(0px,(100svh - 633px - var(--h) - max(12px,env(safe-area-inset-bottom,0px)))/27,11px);gap:calc(8px + var(--x))}
+  .card.player{padding:calc(14px + var(--x)/2) 14px calc(8px + var(--x)/2)}
+  .player dl{margin-top:calc(4px + var(--x)/2);gap:2px 12px;font-size:calc(14px + var(--x)/5);line-height:calc(20px + var(--x))}
+  .player dt .sub{display:inline;margin:0 0 0 6px;line-height:1}
+  .player .grp{margin-top:calc(6px + var(--x));padding-top:calc(7px + var(--x))}
+  .player .head{height:calc(var(--h)*.65);align-items:center;overflow:hidden}
+  .player .head+.grp{margin-top:calc(var(--h)*.1);padding-top:calc(var(--h)*.25);border-top-width:min(1px,var(--h))}
+  .tabbar:not([hidden]){position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;width:min(420px,calc(100vw - 24px));padding:6px;border-radius:22px;
+    background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+  .tabbar button{display:grid;justify-items:center;gap:3px;min-width:0;padding:7px 2px 6px;border:0;border-radius:16px;background:transparent;color:var(--muted);font-size:11px;font-weight:500;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .tabbar button[aria-current="true"]{background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font-weight:600}
+  .tabbar button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  .tabbar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+}
+
 /* editor */
 #editor{position:fixed;inset:0;background:rgba(10,12,24,.55);z-index:20;display:none;
   padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));overflow-y:auto}
@@ -298,6 +329,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px
   <div id="status" class="status" hidden></div>
   <div id="root"></div>
 </div>
+<nav id="tabs" class="tabbar" aria-label="Onderdelen" hidden></nav>
 <div id="editor" aria-modal="true" role="dialog"></div>
 
 <script>
@@ -487,11 +519,13 @@ function lossSwitch(){
   return '<button type="button" class="switch" role="switch" aria-checked="'+state.lossNeg+'" title="Punten die de tegenpartij haalt op jouw eigen deel gaan van jouw punten af"><i aria-hidden="true"></i>Verlies telt negatief</button>';
 }
 function spelers(c){
-  return '<div class="grid">'+c.rank.map(function(s,i){
+  state.who=state.who||c.rank[0].id;
+  return '<div class="pkeuze" role="group" aria-label="Kies een speler">'+c.rank.map(function(s){return '<button type="button" data-who="'+s.id+'" aria-pressed="'+(s.id===state.who)+'" style="--pc:var(--p-'+s.id+')">'+esc(NAME[s.id])+'</button>'}).join('')+'</div>'
+   +'<div class="grid">'+c.rank.map(function(s,i){
     var bp=bestPartner(s);
     var avgDeal=s.deals?s.dealPts/s.deals:null,hit=s.deals?Math.round(s.dealHit/s.deals*100):null;
     var win=s.played?Math.round(s.won/s.played*100):null;
-    return '<div class="card player" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
+    return '<div class="card player'+(s.id===state.who?' sel':'')+'" data-id="'+s.id+'" style="--pc:var(--p-'+s.id+');--pi:var(--pi-'+s.id+')"><div class="head"><h3>'+esc(NAME[s.id])+'</h3><span class="badge">#'+(i+1)+'</span></div><h4 class="grp">Totalen</h4><dl>'
     +'<dt>Bomen gewonnen</dt><dd>'+s.won+' van '+s.played+(win!=null?' ('+win+'%)':'')+'</dd>'
     +'<dt>Langste win streak</dt><dd>'+s.streak+(s.streak===1?' boom':' bomen')+'</dd>'
     +'<dt>Langste losing streak</dt><dd>'+s.lstreak+(s.lstreak===1?' boom':' bomen')+'</dd>'
@@ -527,7 +561,7 @@ function records(c){
     t+='<div class="card rec'+duo(k.ids)+'><div class="rl">Beste duo</div><div class="rn num">'+Math.round(100*k.w/k.p)+'%</div><div class="rs">'+esc(NAME[ia]+' + '+NAME[ib])+' · '+k.w+' op '+k.p+' bomen</div></div>';}
   if(c.bestDeal.n>0)t+=tile('Meeste punten op eigen deel in één boom',c.bestDeal.n+' ptn',esc(c.bestDeal.who.join(' · '))+(c.bestDeal.date?' · '+esc(shortDate(c.bestDeal.date)):''),c.bestDeal.ids);
   if(!t)return '';
-  return '<section><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+(n>4?Math.ceil(n/2):n)+'">'+t+'</div></section>';
+  return '<section data-tab="stand"><div class="sec-head"><div class="eyebrow">Hoogtepunten</div><h2>Records</h2></div><div class="recs" style="--n:'+(n>4?Math.ceil(n/2):n)+'">'+t+'</div></section>';
 }
 function tempo(c){
   var n=c.durs.length;
@@ -607,7 +641,7 @@ function volgorde(){
 }
 function volgende(){
   function duo(t){return t.map(function(x){return '<span class="pu" style="--pc:var(--p-'+x+')">'+esc(NAME[x])+'</span>'}).join(' + ')}
-  return '<section><div class="sec-head"><div class="eyebrow">Speelvolgorde</div><h2>Volgende speeldag</h2></div>'
+  return '<section data-tab="dagen"><div class="sec-head"><div class="eyebrow">Speelvolgorde</div><h2>Volgende speeldag</h2></div>'
     +'<ol class="plan">'+volgorde().map(function(v,i){return '<li class="card"><div class="eyebrow">Boom '+(i+1)+'</div><div class="match"><div class="duo2">'+duo(v.a)+'</div><div class="vs">tegen</div><div class="duo2">'+duo(v.b)+'</div></div></li>'}).join('')+'</ol></section>';
 }
 var OPEN={};
@@ -626,18 +660,46 @@ function render(){
   __w=$root.clientWidth||0;
   $status.textContent=state.error||(state.loaded?'':'Scores laden…');
   $status.hidden=!$status.textContent;
+  $tabs.hidden=!state.games.length;
   if(!state.loaded&&!state.games.length){$root.innerHTML='';return}
   if(!state.games.length){$root.innerHTML='<div class="empty">Nog geen bomen.</div>';return}
   var played=state.games.length;
   $root.innerHTML='<div class="wrap" style="gap:36px;max-width:none">'
-   +'<section><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
+   +'<section data-tab="stand"><div class="sec-head"><div class="eyebrow">Stand</div><h2>Podium</h2><p class="sub">'+played+' '+(played===1?'boom':'bomen')+' gespeeld, '+c.totalRounds+' delen'+'</p></div>'+podium(c)+'</section>'
    +records(c)
-   +'<section><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
-   +'<section><div class="sec-row"><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+lossSwitch()+'</div>'+spelers(c)+'</section>'
-   +'<section><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
+   +'<section data-tab="troef"><div class="sec-head"><div class="eyebrow">Troef</div><h2>Gekozen troeven</h2></div>'+troefSection(c)+'</section>'
+   +'<section data-tab="spelers"><div class="sec-row"><div class="sec-head"><div class="eyebrow">Per speler</div><h2>Statistieken</h2></div>'+lossSwitch()+'</div>'+spelers(c)+'</section>'
+   +'<section data-tab="stand"><div class="sec-head"><div class="eyebrow">Tempo</div><h2>Hoe snel spelen we</h2></div>'+tempo(c)+'</section>'
    +volgende()
-   +'<section><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
+   +'<section data-tab="dagen"><div class="sec-head"><div class="eyebrow">Per speeldag</div><h2>Speeldagen</h2></div>'+dagen()+'</section></div>';
 }
+
+/* ----- spelerkeuze (gsm) ----- */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-who]');if(!b)return;
+  state.who=b.getAttribute('data-who');
+  $root.querySelectorAll('[data-who]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});
+  $root.querySelectorAll('.player').forEach(function(x){x.classList.toggle('sel',x.getAttribute('data-id')===state.who)});
+});
+
+/* ----- navigatiebalk (gsm) ----- */
+var TABS=[
+  {id:'stand',n:'Stand',i:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H4.5V7A3.5 3.5 0 0 0 8 10.5M16 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 13v4M8.5 20h7M10 17h4"/>'},
+  {id:'troef',n:'Troeven',i:'<path d="M12 3.5c2.6 3.4 7 5.6 7 9.3a3.6 3.6 0 0 1-6.3 2.3c0 2 .6 3.7 1.8 5.4h-5c1.2-1.7 1.8-3.4 1.8-5.4A3.6 3.6 0 0 1 5 12.8c0-3.7 4.4-5.9 7-9.3z"/>'},
+  {id:'spelers',n:'Spelers',i:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.2 6-5.2s5.4 1.8 6 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.6 0 4.4 1.6 5 4.4"/>'},
+  {id:'dagen',n:'Speeldagen',i:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>'}
+],$tabs=document.getElementById('tabs'),tabY={};
+function setTab(id){
+  var cur=$root.getAttribute('data-tab');
+  if(cur===id){window.scrollTo(0,0);return}
+  if(cur)tabY[cur]=window.scrollY;
+  $root.setAttribute('data-tab',id);
+  $tabs.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-current',String(b.getAttribute('data-tab')===id))});
+  if(cur)window.scrollTo(0,tabY[id]||0);
+}
+$tabs.innerHTML=TABS.map(function(t){return '<button type="button" data-tab="'+t.id+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+t.i+'</svg>'+t.n+'</button>'}).join('');
+$tabs.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setTab(b.getAttribute('data-tab'))});
+setTab('stand');
 
 /* ----- data ----- */
 var GAMES=[{"a": ["S", "L"], "b": ["A", "Z"], "date": "2026-11-17", "end": "21:06", "finalA": 99, "finalB": 108, "rounds": [{"a": null, "b": 2, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": 13, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 3}, {"a": 24, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 31, "d": "Z", "m": "", "r": "", "s": "", "t": 2}, {"a": 25, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 38, "d": "A", "m": "", "r": "", "s": "", "t": 1}, {"a": 34, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 3}, {"a": 42, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 46, "d": "A", "m": "", "r": "", "s": "", "t": 3}, {"a": null, "b": 62, "d": "L", "m": "", "r": "", "s": "", "t": 3}, {"a": 44, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": 50, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 3}, {"a": null, "b": 70, "d": "A", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 78, "d": "L", "m": "", "r": "", "s": "", "t": 3}, {"a": null, "b": 89, "d": "Z", "m": "", "r": "", "s": "", "t": 2}, {"a": 62, "b": null, "d": "S", "m": "", "r": "+", "s": "zelf", "t": "M"}, {"a": null, "b": 95, "d": "A", "m": "S", "r": "-", "s": "zelf", "t": 1}, {"a": 77, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 100, "d": "Z", "m": "", "r": "", "s": "", "t": 4}, {"a": 99, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 108, "d": "A", "m": "", "r": "", "s": "", "t": 4}], "start": "20:03", "id": "d20261117g1"}, {"a": ["S", "Z"], "b": ["A", "L"], "date": "2026-11-17", "end": "21:37", "finalA": 45, "finalB": 110, "rounds": [{"a": null, "b": 42, "d": "S", "m": "L", "r": "+", "s": "zelf", "t": 1}, {"a": 16, "b": null, "d": "A", "m": "Z", "r": "+", "s": "maat", "t": 4}, {"a": 32, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 72, "d": "L", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 80, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 91, "d": "A", "m": "", "r": "", "s": "", "t": 4}, {"a": 45, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": null, "b": 98, "d": "L", "m": "", "r": "", "s": "", "t": 3}, {"a": null, "b": 110, "d": "S", "m": "", "r": "", "s": "", "t": 2}], "start": "21:10", "id": "d20261117g2"}, {"a": ["A", "S"], "b": ["L", "Z"], "date": "2026-11-17", "end": "22:36", "finalA": 114, "finalB": 87, "rounds": [{"a": null, "b": 30, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": null, "b": 48, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": 11, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 1}, {"a": 12, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 2}, {"a": 23, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": null, "b": 56, "d": "S", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 63, "d": "L", "m": "", "r": "", "s": "", "t": 3}, {"a": 47, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 1}, {"a": null, "b": 66, "d": "Z", "m": "", "r": "", "s": "", "t": 2}, {"a": 63, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 84, "d": "L", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 87, "d": "A", "m": "", "r": "", "s": "", "t": 4}, {"a": 66, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": 68, "b": null, "d": "S", "m": "Z", "r": "-", "s": "", "t": 1}, {"a": 96, "b": null, "d": "L", "m": "A", "r": "+", "s": "zelf", "t": 4}, {"a": 114, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 1}], "start": "21:49", "id": "d20261117g3"}, {"a": ["S", "L"], "b": ["A", "Z"], "date": "2026-11-17", "end": "23:15", "finalA": 97, "finalB": 106, "rounds": [{"a": null, "b": 9, "d": "Z", "m": "", "r": "", "s": "", "t": 4}, {"a": 18, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 2}, {"a": 42, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": null, "d": "S", "m": "Z", "r": "0", "s": "", "t": 4}, {"a": 48, "b": null, "d": "Z", "m": "", "r": "", "s": "", "t": 1}, {"a": null, "b": 53, "d": "L", "m": "Z", "r": "+", "s": "zelf", "t": 2}, {"a": 52, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 2}, {"a": null, "b": 85, "d": "S", "m": "A", "r": "+", "s": "zelf", "t": 1}, {"a": null, "b": 87, "d": "Z", "m": "", "r": "", "s": "", "t": 4}, {"a": 70, "b": null, "d": "L", "m": "", "r": "", "s": "", "t": 3}, {"a": 84, "b": null, "d": "A", "m": "", "r": "", "s": "", "t": 1}, {"a": 97, "b": null, "d": "S", "m": "", "r": "", "s": "", "t": 4}, {"a": null, "b": 106, "d": "Z", "m": "", "r": "", "s": "", "t": 1}], "start": "22:39", "id": "d20261117g4"}, {"date": "2026-12-01", "start": "20:11", "end": "20:58", "a": ["S", "L"], "b": ["A", "Z"], "finalA": 87, "finalB": 114, "rounds": [{"a": null, "b": 10, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": 9, "b": null, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 15, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 25, "t": 1, "d": "S", "m": "", "r": "", "s": ""}, {"a": 21, "b": null, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": 34, "b": null, "t": 2, "d": "L", "m": "", "r": "", "s": ""}, {"a": 50, "b": null, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 75, "b": null, "t": 3, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 50, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 56, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 68, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 85, "b": null, "t": 3, "d": "S", "m": "", "r": "", "s": ""}, {"a": 87, "b": null, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 114, "t": 3, "d": "L", "m": "Z", "r": "+", "s": "zelf"}], "id": "d20261201g1"}, {"date": "2026-12-01", "start": "21:01", "end": "21:24", "a": ["A", "S"], "b": ["L", "Z"], "finalA": 117, "finalB": 14, "rounds": [{"a": null, "b": 7, "t": 2, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 22, "b": null, "t": 1, "d": "S", "m": "", "r": "", "s": ""}, {"a": 30, "b": null, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 14, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": 46, "b": null, "t": 3, "d": "Z", "m": "A", "r": "+", "s": "zelf"}, {"a": 90, "b": null, "t": "M", "d": "S", "m": "", "r": "", "s": ""}, {"a": 93, "b": null, "t": 2, "d": "L", "m": "", "r": "", "s": ""}, {"a": 117, "b": null, "t": 1, "d": "A", "m": "", "r": "", "s": ""}], "id": "d20261201g2"}, {"date": "2026-12-01", "start": "21:25", "end": "22:17", "a": ["S", "Z"], "b": ["A", "L"], "finalA": 119, "finalB": 50, "rounds": [{"a": null, "b": 18, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 26, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": 4, "b": null, "t": 1, "d": "A", "m": "", "r": "", "s": ""}, {"a": 48, "b": null, "t": "M", "d": "Z", "m": "", "r": "", "s": "zelf"}, {"a": null, "b": 31, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": 49, "b": null, "t": 3, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 37, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": 67, "b": null, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 72, "b": null, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 41, "t": 3, "d": "S", "m": "A", "r": "+", "s": "zelf"}, {"a": null, "b": 42, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": 93, "b": null, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 96, "b": null, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 46, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 50, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 119, "b": null, "t": 2, "d": "S", "m": "", "r": "", "s": ""}], "id": "d20261201g3"}, {"date": "2026-12-01", "start": "22:21", "end": "23:05", "a": ["A", "Z"], "b": ["L", "S"], "finalA": 32, "finalB": 109, "rounds": [{"a": null, "b": 15, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": 22, "b": null, "t": 1, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 45, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": 32, "b": null, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 56, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 80, "t": 1, "d": "A", "m": "L", "r": "+", "s": "zelf"}, {"a": null, "b": 86, "t": 1, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 87, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 109, "t": 1, "d": "L", "m": "", "r": "", "s": ""}], "id": "d20261201g4"}, {"date": "2026-12-01", "start": "23:09", "end": "23:34", "a": ["S", "A"], "b": ["Z", "L"], "finalA": 29, "finalB": 115, "rounds": [{"a": null, "b": 22, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 25, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": null, "t": 2, "d": "L", "m": "", "r": "", "s": ""}, {"a": 28, "b": null, "t": 2, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 44, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 45, "t": 1, "d": "A", "m": "", "r": "", "s": ""}, {"a": 29, "b": null, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": null, "b": 95, "t": 3, "d": "S", "m": "L", "r": "+", "s": "zelf"}, {"a": null, "b": 115, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}], "id": "d20261201g5"}, {"date": "2026-12-22", "start": "19:52", "end": "20:35", "a": ["A", "L"], "b": ["S", "Z"], "finalA": 111, "finalB": 86, "rounds": [{"a": 9, "b": null, "t": 2, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 30, "t": 3, "d": "L", "m": "Z", "r": "+", "s": "zelf"}, {"a": 13, "b": null, "t": 4, "d": "Z", "m": "L", "r": "+", "s": "zelf"}, {"a": 16, "b": null, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 35, "t": 1, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 37, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 17, "b": null, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 32, "b": null, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 44, "t": 3, "d": "S", "m": "", "r": "", "s": ""}, {"a": 42, "b": null, "t": 2, "d": "L", "m": "", "r": "", "s": ""}, {"a": 88, "b": null, "t": 1, "d": "Z", "m": "A", "r": "+", "s": "maat"}, {"a": 98, "b": null, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 86, "t": "M", "d": "S", "m": "", "r": "+", "s": ""}, {"a": 111, "b": null, "t": 3, "d": "L", "m": "", "r": "", "s": ""}], "id": "d20261222g1"}, {"date": "2026-12-22", "start": "20:36", "end": "20:57", "a": ["A", "Z"], "b": ["S", "L"], "finalA": 147, "finalB": 0, "rounds": [{"a": 11, "b": null, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": 29, "b": null, "t": 1, "d": "L", "m": "Z", "r": "+", "s": "zelf"}, {"a": 49, "b": null, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 79, "b": null, "t": 1, "d": "S", "m": "Z", "r": "+", "s": "zelf"}, {"a": null, "b": null, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": 147, "b": null, "t": 4, "d": "L", "m": "A", "r": "+", "s": "zelf"}], "id": "d20261222g2"}, {"date": "2026-12-22", "start": "20:58", "end": "21:36", "a": ["A", "S"], "b": ["L", "Z"], "finalA": 81, "finalB": 103, "rounds": [{"a": 15, "b": null, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 7, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 17, "b": null, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 30, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": 47, "b": null, "t": 3, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 51, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 71, "b": null, "t": 1, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 58, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 73, "b": null, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 68, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 100, "t": 3, "d": "A", "m": "Z", "r": "+", "s": "zelf"}, {"a": 81, "b": null, "t": 4, "d": "L", "m": "S", "r": "+", "s": "zelf"}, {"a": null, "b": 103, "t": 1, "d": "S", "m": "", "r": "", "s": ""}], "id": "d20261222g3"}, {"date": "2026-12-22", "start": "21:38", "end": "22:13", "a": ["Z", "S"], "b": ["A", "L"], "finalA": 115, "finalB": 91, "rounds": [{"a": null, "b": 3, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 15, "t": 4, "d": "A", "m": "", "r": "", "s": ""}, {"a": 7, "b": null, "t": 2, "d": "S", "m": "", "r": "", "s": ""}, {"a": 9, "b": null, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 39, "b": null, "t": 4, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 45, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": 52, "b": null, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 75, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": 78, "b": null, "t": "M", "d": "Z", "m": "", "r": "+", "s": "zelf"}, {"a": null, "b": 87, "t": 1, "d": "A", "m": "", "r": "", "s": ""}, {"a": 92, "b": null, "t": "M", "d": "S", "m": "", "r": "+", "s": "zelf"}, {"a": null, "b": 91, "t": 2, "d": "L", "m": "", "r": "", "s": ""}, {"a": 115, "b": null, "t": 2, "d": "Z", "m": "", "r": "", "s": ""}], "id": "d20261222g4"}, {"date": "2026-12-22", "start": "22:25", "end": "23:26", "a": ["A", "Z"], "b": ["L", "S"], "finalA": 71, "finalB": 117, "rounds": [{"a": null, "b": 2, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 23, "t": 4, "d": "L", "m": "", "r": "", "s": ""}, {"a": 1, "b": null, "t": 3, "d": "Z", "m": "", "r": "", "s": ""}, {"a": 21, "b": null, "t": 2, "d": "S", "m": "A", "r": "+", "s": "zelf"}, {"a": 38, "b": null, "t": 2, "d": "A", "m": "", "r": "", "s": ""}, {"a": null, "b": 33, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 39, "b": null, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": null, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": null, "b": 45, "t": 4, "d": "A", "m": "S", "r": "+", "s": "zelf"}, {"a": null, "b": 52, "t": 1, "d": "L", "m": "", "r": "", "s": ""}, {"a": 55, "b": null, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 71, "t": 4, "d": "S", "m": "", "r": "", "s": ""}, {"a": 60, "b": null, "t": 3, "d": "A", "m": "", "r": "", "s": ""}, {"a": 69, "b": null, "t": 3, "d": "L", "m": "", "r": "", "s": ""}, {"a": 71, "b": null, "t": 1, "d": "Z", "m": "", "r": "", "s": ""}, {"a": null, "b": 117, "t": "M", "d": "S", "m": "", "r": "", "s": ""}], "id": "d20261222g5"}];
